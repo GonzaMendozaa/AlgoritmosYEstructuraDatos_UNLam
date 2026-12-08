@@ -4,6 +4,238 @@ titulo: Recursividad
 corto: Recursión
 semanas: "1 y 10"
 resumen: Funciones recursivas, envoltorios, tipos de recursividad, eficiencia y recursión vs. iteración.
-borrador: true
-secciones: []
+secciones:
+  - { id: concepto, titulo: Qué es la recursividad }
+  - { id: estructura, titulo: Caso base y regla de reducción }
+  - { id: ejecucion, titulo: "Cómo se ejecuta: la pila de llamadas" }
+  - { id: visualizador, titulo: Verla funcionar }
+  - { id: ida-vuelta, titulo: Hacer algo a la ida o a la vuelta }
+  - { id: envoltura, titulo: Funciones envoltura }
+  - { id: tipos, titulo: Tipos de recursividad }
+  - { id: estructuras, titulo: Recursión sobre listas }
+  - { id: busqueda-binaria, titulo: Búsqueda binaria recursiva }
+  - { id: eficiencia, titulo: Recursión vs. iteración }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
 ---
+import VisualizadorRecursion from '../../components/VisualizadorRecursion.astro';
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo de la unidad (guía 2026): comprender el concepto de recursión. Conocer y comprender la conveniencia de su uso en función del tipo de requerimiento a resolver.</p>
+
+<h2 id="concepto">Qué es la recursividad</h2>
+
+Según el apunte de la cátedra, la recursividad es una técnica de programación en la que **una función se llama a sí misma**, directa o indirectamente, para resolver una porción de un problema más grande mediante la solución de **casos más pequeños y similares**.
+
+Sirve sobre todo cuando el problema ya está definido de forma recursiva: cálculos matemáticos como el factorial o Fibonacci, algoritmos de "divide y vencerás" como la búsqueda binaria, y operaciones sobre estructuras recursivas como las listas y los árboles (la unidad 6 se apoya entera en esto).
+
+<h2 id="estructura">Caso base y regla de reducción</h2>
+
+Toda función recursiva tiene dos partes:
+
+- **Caso base (condición de corte):** la condición en la que la función **deja de llamarse** y devuelve un resultado directo. Sin él, la recursión no termina y la pila de llamadas se desborda.
+- **Caso recursivo (regla de reducción):** la función se llama con argumentos que **acercan el problema al caso base**.
+
+El ejemplo del apunte es el factorial: el caso base es `0! = 1` y el caso recursivo es `n! = n * (n - 1)!`. En cada llamada `n` se reduce en 1 hasta llegar a 0.
+
+```c
+unsigned long factorial(unsigned n)
+{
+    if(n == 0)
+    {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+```
+
+El apunte remarca un detalle: la llamada es con `n - 1`, que **no es lo mismo** que `n = n - 1`. No se modifica el `n` de esta llamada; se le pasa a la siguiente un valor menor.
+
+En la guía, todos los ejercicios de la unidad piden lo mismo: **determinar la condición de corte** y **contemplar las condiciones de borde** (exponentes negativos, cadenas vacías, valores fuera de rango).
+
+<h2 id="ejecucion">Cómo se ejecuta: la pila de llamadas</h2>
+
+Cada llamada a una función crea un **marco (entorno) en la pila de llamadas** con la dirección de retorno, los parámetros y las variables locales. Por eso cada llamada recursiva tiene **su propia copia** de `n` y no interfiere con las demás.
+
+El apunte divide la ejecución de `factorial(4)` en dos fases:
+
+1. **Fase 1, las llamadas:** `factorial(4)` necesita `factorial(3)`, que necesita `factorial(2)`… hasta `factorial(0)`. En esta fase **no se calcula nada**: solo se apilan marcos.
+2. **Fase 2, la resolución:** `factorial(0)` devuelve 1, y cada llamada pendiente completa su cuenta en **orden inverso**: 1, 1, 2, 6 y finalmente 24.
+
+En Code::Blocks se puede ver con el depurador, activando las ventanas *Call stack* y *Watches*.
+
+<h2 id="visualizador">Verla funcionar</h2>
+
+Elegí una función y avanzá paso a paso. A la izquierda se marca la línea que se ejecuta; a la derecha, la pila de llamadas, con la llamada más reciente arriba.
+
+<VisualizadorRecursion />
+
+<h2 id="ida-vuelta">Hacer algo a la ida o a la vuelta</h2>
+
+Lo que se escribe **antes** de la llamada recursiva se ejecuta a la ida, en el orden en que se hacen las llamadas. Lo que se escribe **después** se ejecuta a la vuelta, en orden inverso. Ese detalle resuelve problemas enteros:
+
+```c
+void mostrarBinario(unsigned long n)
+{
+    if(n >= 2)
+    {
+        mostrarBinario(n / 2);  /* primero los dígitos de adelante */
+    }
+    printf("%lu", n % 2);       /* el propio, a la vuelta */
+}
+```
+
+El último dígito binario es `n % 2`, pero hay que mostrarlo al final. Como el `printf` está después de la llamada, los dígitos salen del más significativo al menos significativo **sin guardarlos** en ningún vector (ejercicio 5.4). Con la lista pasa lo mismo: mostrar antes de llamarse recorre en orden, mostrar después recorre al revés (ejercicio 5.8).
+
+<h2 id="envoltura">Funciones envoltura</h2>
+
+Muchas veces la función recursiva necesita **parámetros extra** (los dos extremos de una cadena, un contador) o conviene que **no revise los bordes en cada llamada**. Se escribe entonces una función envoltura: la que llama el usuario, que valida, prepara los parámetros y llama a la recursiva.
+
+```c
+/* Envoltura: lo que usa el programa */
+int esPalindromo(const char *cad)
+{
+    if(*cad == '\0')
+    {
+        return ES_PALIN;
+    }
+    return esPalindromoRec(cad, cad + strlen(cad) - 1);
+}
+```
+
+La recursiva `esPalindromoRec(ini, fin)` compara los extremos y se llama con `ini + 1` y `fin - 1`. En la potencia (5.1) la envoltura resuelve el exponente negativo; en el producto (5.2), el signo y cuál de los factores conviene reducir.
+
+<h2 id="tipos">Tipos de recursividad</h2>
+
+| Tipo | Cómo es | Ejemplo |
+|---|---|---|
+| Directa | La función se llama a sí misma. | `factorial` |
+| Indirecta | A llama a B y B vuelve a llamar a A. | `esPar(n)` llama a `esImpar(n - 1)` y viceversa |
+| Simple (lineal) | Cada llamada hace a lo sumo una llamada recursiva. | `factorial`, `mostrarBinario` |
+| Múltiple | Una llamada hace dos o más. | `fibo(i - 1) + fibo(i - 2)` |
+| Anidada | Un argumento es a su vez una llamada recursiva. | Ackermann: `A(m - 1, A(m, n - 1))` |
+| De cola | La llamada recursiva es lo último que se hace; no queda nada pendiente a la vuelta. | `bsearchRec`, `insertarEnOrdenRec` |
+
+<h2 id="estructuras">Recursión sobre listas</h2>
+
+Una lista es una estructura recursiva: es `NULL` o un nodo seguido de **otra lista** (el `sig`). Por eso cualquier recorrido que en la unidad 4 se hacía con `p = &(*p)->sig` dentro de un `while` puede escribirse llamándose con `&(*p)->sig`:
+
+```c
+int insertarEnOrdenRec(tLista *p, const void *d, unsigned cantBytes, tCmp cmp)
+{
+    int     rc;
+
+    if(*p == NULL || (rc = cmp((*p)->info, d)) > 0)
+    {
+        if((*p = nuevoNodo(d, cantBytes, *p)) == NULL)
+        {
+            return SIN_MEM;
+        }
+        return TODO_BIEN;
+    }
+    if(rc == 0)
+    {
+        return CLA_DUP;
+    }
+    return insertarEnOrdenRec(&(*p)->sig, d, cantBytes, cmp);
+}
+```
+
+<h2 id="busqueda-binaria">Búsqueda binaria recursiva</h2>
+
+Es el segundo ejemplo del apunte. En un vector **ordenado**, se mira el elemento del medio: si es el buscado, terminó; si el buscado es menor, se sigue solo en la mitad izquierda; si es mayor, en la derecha. El espacio de búsqueda se reduce a la mitad en cada llamada, un caso típico de divide y vencerás.
+
+La condición de corte es doble: se encontró el elemento, o el espacio de búsqueda quedó vacío. La versión genérica (ejercicio 5.7) trabaja con `void *` y una función de comparación, como `bsearch`:
+
+```c
+void *bsearchRec(const void *key, const void *base, size_t nitems, size_t size,
+                 int (*compar)(const void *, const void *))
+{
+    size_t       medio;
+    const char  *elem;
+    int          cmp;
+
+    if(nitems == 0)
+    {
+        return NULL;
+    }
+    medio = nitems / 2;
+    elem = (const char *)base + medio * size;
+    cmp = compar(key, elem);
+    if(cmp == 0)
+    {
+        return (void *)elem;
+    }
+    if(cmp < 0)
+    {
+        return bsearchRec(key, base, medio, size, compar);
+    }
+    return bsearchRec(key, elem + size, nitems - medio - 1, size, compar);
+}
+```
+
+El apunte compara la cantidad máxima de pasos: con 1024 elementos, la búsqueda binaria necesita a lo sumo 10 y la secuencial hasta 1024. Se dice que la binaria es de orden O(log₂ n) y la secuencial O(n), aunque ese tema se estudia en una materia posterior.
+
+<h2 id="eficiencia">Recursión vs. iteración</h2>
+
+| | Recursión | Iteración |
+|---|---|---|
+| Claridad | Más corta y clara cuando el problema es recursivo por naturaleza (árboles, listas, definiciones matemáticas). | Puede requerir estructuras auxiliares (por ejemplo una pila) para imitar a la recursión. |
+| Memoria | Cada llamada agrega un marco a la pila; una recursión muy profunda la desborda. | No usa la pila de llamadas de esa forma. |
+| Tiempo | Paga el costo de cada llamada, y a veces repite trabajo. | Generalmente más rápida. |
+| Depuración | Más difícil de seguir. | Flujo lineal, más fácil de seguir. |
+
+El caso extremo es Fibonacci (ejercicio 5.3): `fibo(25)` hace **150.049 llamadas**, porque `fibo(i - 2)` se recalcula adentro de `fibo(i - 1)` una y otra vez. Una versión con un ciclo y dos variables hace 23 vueltas. Como resume el apunte: la elección del algoritmo va de la mano con el tipo de problema a resolver.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Olvidar la condición de corte"
+  mal={`unsigned long factorial(unsigned n)\n{\n    return n * factorial(n - 1);\n}`}
+  bien={`unsigned long factorial(unsigned n)\n{\n    if(n == 0)\n    {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}`}>
+  Sin caso base la función se llama para siempre (y con `unsigned`, `n - 1` vuelve a empezar desde el máximo). La pila de llamadas se desborda y el programa termina con error.
+</Comparacion>
+
+<Comparacion
+  titulo="Una reducción que no se acerca al caso base"
+  mal={`return potenciaRec(base, exp);`}
+  bien={`return base * potenciaRec(base, exp - 1);`}>
+  Cada llamada tiene que acercar los argumentos al caso base. Si los repite o los aleja, es una recursión infinita.
+</Comparacion>
+
+<Comparacion
+  titulo="Modificar el parámetro en lugar de pasar un valor menor"
+  mal={`n = n - 1;\nreturn (n + 1) * factorial(n);`}
+  bien={`return n * factorial(n - 1);`}>
+  Funciona, pero confunde: como marca el apunte, `n - 1` no es lo mismo que `n = n - 1`. Cada llamada tiene su propio `n`; no hace falta tocarlo.
+</Comparacion>
+
+<Comparacion
+  titulo="Mostrar a la ida cuando hay que mostrar a la vuelta"
+  mal={`printf("%lu", n % 2);\nif(n >= 2)\n{\n    mostrarBinario(n / 2);\n}`}
+  bien={`if(n >= 2)\n{\n    mostrarBinario(n / 2);\n}\nprintf("%lu", n % 2);`}>
+  Con el `printf` antes de la llamada, 6 se muestra como 011 en lugar de 110: los dígitos salen al revés.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="En factorial(4), ¿cuándo se hace la primera multiplicación?" opciones={['En la primera llamada, factorial(4)', 'Cuando factorial(0) devuelve 1, ya a la vuelta', 'Nunca: factorial no multiplica']} correcta={1}>
+En la fase de llamadas solo se apilan marcos. La primera multiplicación la hace factorial(1), cuando recibe el 1 de factorial(0).
+</Pregunta>
+
+<Pregunta pregunta="¿Por qué cada llamada recursiva puede tener un valor distinto de n?" opciones={['Porque n es global', 'Porque cada llamada tiene su propio marco en la pila, con su copia de los parámetros', 'Porque se usa static']} correcta={1}>
+Cada llamada crea un entorno nuevo en la pila de llamadas, con sus propios parámetros y variables locales.
+</Pregunta>
+
+<Pregunta pregunta="¿Para qué sirve una función envoltura?" opciones={['Para que la recursión sea más rápida', 'Para validar, resolver bordes y preparar los parámetros extra antes de llamar a la recursiva', 'Para evitar el caso base']} correcta={1}>
+La envoltura es la función que usa el programa: deja a la recursiva solo con los casos que sabe resolver.
+</Pregunta>
+
+<Pregunta pregunta="¿Qué tipo de recursividad tiene la función de Ackermann?" opciones={['Simple', 'De cola', 'Anidada: un argumento es a su vez una llamada recursiva']} correcta={2}>
+En `A(m - 1, A(m, n - 1))` primero hay que resolver la llamada interna para tener el segundo argumento.
+</Pregunta>
+
+<Pregunta pregunta="¿Cuál es la condición de corte de la búsqueda binaria recursiva?" opciones={['Haber recorrido todo el vector', 'Encontrar el elemento o que el espacio de búsqueda quede vacío', 'Llegar a la mitad del vector']} correcta={1}>
+Es la "pregunta muy importante" del apunte: hay que cortar tanto si se encontró como si ya no queda dónde buscar.
+</Pregunta>

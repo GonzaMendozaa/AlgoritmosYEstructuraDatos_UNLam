@@ -1,0 +1,9 @@
+"Anita, lava la tina": es palindromo
+"Arriba la BIRRA!!!": es palindromo
+"neuquen": es palindromo
+"hola": no es palindromo
+"a": es palindromo
+"": es palindromo
+"!!!": es palindromo
+"ab": no es palindromo
+"12321": es palindromo
