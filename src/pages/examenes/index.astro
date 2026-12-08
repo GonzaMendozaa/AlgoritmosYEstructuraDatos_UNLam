@@ -1,0 +1,29 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+const examenes = await getCollection('examenes');
+---
+<Base titulo="Modelos de examen" seccion="examenes">
+  <h1>Modelos de examen</h1>
+  <p class="suave">Modo simulacro: cronómetro con la duración del parcial, el enunciado de un lado y el compilador del otro.
+    La solución se habilita al terminar.</p>
+  <div class="caja info">
+    <h3>Cómo es el parcial (guía 2026)</h3>
+    <ul>
+      <li>Primera instancia: semana 13. Recuperatorio: semana 15. Se puede recuperar una sola instancia.</li>
+      <li>Puede ser teórico, práctico o ambas cosas.</li>
+      <li>Teórico: preguntas para desarrollar, opción múltiple o verdadero/falso (justificando o no), detectar errores en un código, elegir el mejor algoritmo para una situación.</li>
+      <li>Práctico: resolver en máquina, con el código y el lote de pruebas; o analizar un código, explicarlo, indicar su salida y corregir errores.</li>
+    </ul>
+  </div>
+  {examenes.length === 0 ? (
+    <p class="pendiente" style="margin-top:1.5rem">Todavía no hay modelos cargados. Cuando los subas al proyecto, se cargan acá con su solución en C.</p>
+  ) : (
+    <ul>{examenes.map((e) => <li>{e.data.titulo}</li>)}</ul>
+  )}
+</Base>
+<style>
+  .info { margin-top: 1.2rem; }
+  .info ul { margin: 0; padding-left: 1.2rem; }
+</style>

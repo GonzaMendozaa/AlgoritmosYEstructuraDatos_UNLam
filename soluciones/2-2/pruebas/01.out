@@ -1,0 +1,30 @@
+== Pila vacia recien creada ==
+pilaVacia: 1
+
+== ponerEnPila (mientras no este llena) ==
+Codigo  Descripcion    
+TOR-001 Tornillo 3/4   
+CLA-010 Clavo 2 pulg   
+MAR-003 Martillo 1 kg  
+DES-020 Destornillador 
+PIN-007 Pinza          
+Se apilaron 5 productos.
+
+== verTope ==
+PIN-007 Pinza          
+
+== sacarDePila (3 productos) ==
+PIN-007 Pinza          
+DES-020 Destornillador 
+MAR-003 Martillo 1 kg  
+
+== verTope ==
+CLA-010 Clavo 2 pulg   
+
+== vaciarPila ==
+vaciarPila funciona: la pila quedo vacia.
+
+== La misma pila con datos de distinto tamano ==
+"la tercera es mas larga"
+"segunda"
+"primera linea"

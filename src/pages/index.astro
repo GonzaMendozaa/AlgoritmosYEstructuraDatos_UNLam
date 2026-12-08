@@ -1,0 +1,121 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { cronograma } from '../data/cronograma';
+import { url } from '../lib/url';
+
+const unidades = (await getCollection('unidades')).sort((a, b) => a.data.numero - b.data.numero);
+const ejercicios = await getCollection('ejercicios');
+const porUnidad = (n: number) => ejercicios.filter((e) => e.data.unidad === n);
+
+// Agrupa semanas consecutivas de la misma unidad para la línea de tiempo.
+const tramos: { desde: number; hasta: number; tema: string; unidad: string | null; evaluacion: boolean }[] = [];
+for (const s of cronograma) {
+  const ultimo = tramos[tramos.length - 1];
+  if (ultimo && s.unidad && ultimo.unidad === s.unidad) {
+    ultimo.hasta = s.numero;
+  } else {
+    const u = unidades.find((x) => x.id === s.unidad);
+    tramos.push({ desde: s.numero, hasta: s.numero, tema: u ? u.data.corto : s.corto ?? s.tema, unidad: s.unidad, evaluacion: !!s.evaluacion });
+  }
+}
+const transversales = [
+  'Punteros', 'Memoria dinámica', 'void* y funciones genéricas', 'Métodos de ordenamiento',
+  'Archivos binarios y de texto', 'Organización del código', 'Errores y buenas prácticas',
+];
+---
+<Base titulo="Inicio" seccion="inicio">
+  <section class="heroe">
+    <div>
+      <p class="suave">Algoritmos y Estructura de Datos · 3640 · UNLaM</p>
+      <h1>Toda la materia, de la primera pila al último índice.</h1>
+      <p class="bajada">Teoría por unidad, visualizadores para ver la memoria, todos los ejercicios de la guía con una solución en C,
+        y un compilador que corre en tu navegador.</p>
+      <div class="acciones">
+        <a class="boton primario" href={url('/unidades/')}>Empezar por las unidades</a>
+        <a class="boton" href={url('/ejercicios/')}>Ir a los ejercicios</a>
+      </div>
+    </div>
+    <div class="pendiente figura">Figura isométrica interactiva<br /><span class="chico">(se diseña en la etapa de estética)</span></div>
+  </section>
+
+  <h2>Recorrido de la cursada</h2>
+  <ol class="linea-tiempo" aria-label="Semanas de la cursada">
+    {tramos.map((t) => {
+      const u = unidades.find((x) => x.id === t.unidad);
+      const etiqueta = t.desde === t.hasta ? `S${t.desde}` : `S${t.desde}–${t.hasta}`;
+      const contenido = <><span class="sem">{etiqueta}</span><span>{t.tema}</span></>;
+      return (
+        <li title={cronograma.filter((s) => s.numero >= t.desde && s.numero <= t.hasta).map((s) => `S${s.numero}: ${s.tema}`).join('\n')} style={`--span:${t.hasta - t.desde + 1}`} class:list={{ eval: t.evaluacion }} data-desde={t.desde} data-hasta={t.hasta}>
+          {u ? <a href={url(`/unidades/${u.id}/`)}>{contenido}</a> : <div>{contenido}</div>}
+        </li>
+      );
+    })}
+  </ol>
+  <p class="suave chico">Semanas según el cronograma de la guía 2026. Parcial: semana 13. Recuperatorio: semana 15.</p>
+
+  <h2>Unidades</h2>
+  <div class="grilla">
+    {unidades.map((u) => {
+      const ejs = porUnidad(u.data.numero);
+      return (
+        <a class="caja tarjeta" href={url(`/unidades/${u.id}/`)} data-ejercicios={ejs.map((e) => e.id).join(',')}>
+          <span class="etiqueta">{u.data.numero === 0 ? 'Repaso' : `Unidad ${u.data.numero}`}</span>
+          {u.data.borrador && <span class="etiqueta">En preparación</span>}
+          <h3>{u.data.titulo}</h3>
+          <p class="suave chico">{u.data.resumen}</p>
+          <p class="chico">{ejs.length} ejercicios · <span class="hechos">0</span> resueltos</p>
+          <div class="barra-progreso"><span></span></div>
+        </a>
+      );
+    })}
+  </div>
+
+  <h2>Base de la cursada</h2>
+  <div class="caja transversales">
+    {transversales.map((t) => <span class="etiqueta">{t}</span>)}
+    <p class="suave chico" style="margin:0.6rem 0 0">Temas que se usan en todas las unidades. Se desarrollan dentro de cada unidad y como páginas propias en la próxima etapa.</p>
+  </div>
+</Base>
+
+<script>
+  import { resueltos } from '../lib/progreso';
+  function pintar() {
+    const hechos = new Set(resueltos());
+    document.querySelectorAll<HTMLElement>('.tarjeta').forEach((t) => {
+      const ids = (t.dataset.ejercicios || '').split(',').filter(Boolean);
+      const n = ids.filter((id) => hechos.has(id)).length;
+      t.querySelector('.hechos')!.textContent = String(n);
+      (t.querySelector('.barra-progreso > span') as HTMLElement).style.width = ids.length ? `${(100 * n) / ids.length}%` : '0';
+    });
+  }
+  pintar();
+  window.addEventListener('progreso-cambio', pintar);
+</script>
+
+<style>
+  .heroe { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; align-items: center; padding: 2rem 0 1rem; }
+  .heroe h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); max-width: 14ch; }
+  .bajada { font-size: 1.1rem; max-width: 52ch; color: var(--texto-suave); }
+  .acciones { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1.4rem; }
+  .figura { min-height: 300px; display: flex; flex-direction: column; justify-content: center; }
+  @media (max-width: 860px) { .heroe { grid-template-columns: 1fr; } }
+
+  .linea-tiempo { list-style: none; padding: 0; margin: 0 0 0.5rem; display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; }
+  .linea-tiempo li { grid-column: span var(--span); min-width: 0; }
+  .linea-tiempo a, .linea-tiempo li > div {
+    display: flex; flex-direction: column; height: 100%; padding: 0.55rem 0.6rem; text-decoration: none;
+    background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; font-size: 0.82rem; line-height: 1.3; overflow-wrap: anywhere;
+  }
+  .linea-tiempo a:hover { border-color: var(--borde-fuerte); }
+  .linea-tiempo .sem { font-weight: 700; }
+  .linea-tiempo li.eval > div { background: #e4e4e0; }
+  @media (max-width: 860px) {
+    .linea-tiempo { grid-template-columns: 1fr 1fr; }
+    .linea-tiempo li { grid-column: span 1; }
+  }
+  .tarjeta { text-decoration: none; display: block; transition: border-color 150ms ease-out; }
+  .tarjeta:hover { border-color: var(--borde-fuerte); }
+  .tarjeta h3 { margin-top: 0.7rem; }
+  .transversales .etiqueta { margin-bottom: 0.4rem; font-size: 0.85rem; }
+</style>

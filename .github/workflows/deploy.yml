@@ -1,0 +1,51 @@
+name: Probar soluciones y publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  probar:
+    name: Compilar y probar las soluciones en C
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: gcc -std=c99 -Wall -Wextra -pedantic -Werror + lotes de prueba
+        run: bash scripts/probar-soluciones.sh
+      - name: Mismo resultado con el compilador del navegador (xcc en WebAssembly)
+        run: node scripts/probar-en-navegador.mjs
+
+  build:
+    needs: probar
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: withastro/action@v6
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

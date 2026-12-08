@@ -1,0 +1,38 @@
+---
+// Pregunta de autoevaluación de opción múltiple, corregida al instante.
+interface Props { pregunta: string; opciones: string[]; correcta: number }
+const { pregunta, opciones, correcta } = Astro.props;
+const nombre = `p-${Math.random().toString(36).slice(2, 9)}`;
+---
+<fieldset class="pregunta caja" data-correcta={correcta}>
+  <legend><b>{pregunta}</b></legend>
+  {opciones.map((o, i) => (
+    <label class="opcion"><input type="radio" name={nombre} value={i} /> <span set:html={o} /></label>
+  ))}
+  <div class="devolucion" hidden><p class="veredicto"></p><div class="suave"><slot /></div></div>
+</fieldset>
+<script>
+  document.querySelectorAll<HTMLFieldSetElement>('.pregunta').forEach((f) => {
+    const correcta = Number(f.dataset.correcta);
+    f.addEventListener('change', (e) => {
+      const elegida = Number((e.target as HTMLInputElement).value);
+      const dev = f.querySelector<HTMLElement>('.devolucion')!;
+      dev.hidden = false;
+      const ok = elegida === correcta;
+      const v = f.querySelector<HTMLElement>('.veredicto')!;
+      v.textContent = ok ? '✓ Correcto.' : '✗ No. Mirá la explicación:';
+      v.className = `veredicto ${ok ? 'ok' : 'mal'}`;
+      f.querySelectorAll('.opcion').forEach((l, i) => l.classList.toggle('es-correcta', i === correcta));
+    });
+  });
+</script>
+<style>
+  .pregunta { margin: 1rem 0; }
+  .pregunta legend { padding: 0 0.3rem; }
+  .opcion { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.25rem 0; cursor: pointer; }
+  .opcion.es-correcta { font-weight: 600; }
+  .devolucion { margin-top: 0.6rem; border-top: 1px solid var(--borde); padding-top: 0.6rem; }
+  .veredicto { font-weight: 700; margin: 0 0 0.3rem; }
+  .veredicto.ok { color: var(--ok); }
+  .veredicto.mal { color: var(--error); }
+</style>

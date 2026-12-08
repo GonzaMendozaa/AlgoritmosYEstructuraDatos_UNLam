@@ -1,0 +1,17 @@
+---
+// Error común: código mal vs. bien, lado a lado. Fuente: "Errores y buenas prácticas a implementar".
+interface Props { titulo: string; mal: string; bien: string }
+const { titulo, mal, bien } = Astro.props;
+---
+<div class="error-comun">
+  <h3>{titulo}</h3>
+  <div class="comparacion">
+    <div><span class="etiqueta llena">✗ Mal</span><pre><code>{mal}</code></pre></div>
+    <div><span class="etiqueta">✓ Bien</span><pre><code>{bien}</code></pre></div>
+  </div>
+  <div class="explicacion suave"><slot /></div>
+</div>
+<style>
+  .error-comun { margin: 1.5rem 0; }
+  .explicacion { font-size: 0.93rem; }
+</style>

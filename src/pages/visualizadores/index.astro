@@ -1,0 +1,34 @@
+---
+import Base from '../../layouts/Base.astro';
+import VisualizadorPila from '../../components/VisualizadorPila.astro';
+import { url } from '../../lib/url';
+
+const proximos = [
+  'Punteros y memoria (stack vs. heap, malloc y free)',
+  'Cola estática (circular en vector) vs. dinámica',
+  'Lista simple: insertar, eliminar y ordenar',
+  'Lista circular usada como pila y como cola',
+  'Lista doblemente enlazada',
+  'Recursividad: pila de llamadas, envoltorio y caso base',
+  'Métodos de ordenamiento: burbujeo, selección e inserción',
+  'Árbol binario de búsqueda: insertar, buscar y recorridos',
+  'Archivo binario + índice sobre ABB',
+];
+---
+<Base titulo="Visualizadores" seccion="visualizadores">
+  <h1>Visualizadores</h1>
+  <p class="suave">Cada visualizador ejecuta las primitivas del curso paso a paso, iluminando la línea de código que corre y mostrando cómo cambia la memoria.</p>
+
+  <h2 id="pila">Pila estática vs. dinámica</h2>
+  <p class="chico suave">También está dentro de la <a href={url('/unidades/u2-pila/#comparacion')}>Unidad 2</a>.</p>
+  <VisualizadorPila />
+
+  <h2>Próximos</h2>
+  <ul class="grilla proximos">
+    {proximos.map((p) => <li class="pendiente">{p}</li>)}
+  </ul>
+</Base>
+<style>
+  .proximos { list-style: none; padding: 0; }
+  .proximos li { text-align: left; font-size: 0.92rem; }
+</style>

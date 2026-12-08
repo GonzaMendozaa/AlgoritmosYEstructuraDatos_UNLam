@@ -1,0 +1,48 @@
+---
+import '../styles/global.css';
+import { url } from '../lib/url';
+
+interface Props {
+  titulo: string;
+  seccion?: 'inicio' | 'unidades' | 'visualizadores' | 'ejercicios' | 'examenes' | 'compilador';
+  ancho?: 'normal' | 'completo';
+}
+const { titulo, seccion, ancho = 'normal' } = Astro.props;
+const nav = [
+  { id: 'inicio', texto: 'Inicio', href: url('/') },
+  { id: 'unidades', texto: 'Unidades', href: url('/unidades/') },
+  { id: 'visualizadores', texto: 'Visualizadores', href: url('/visualizadores/') },
+  { id: 'ejercicios', texto: 'Ejercicios', href: url('/ejercicios/') },
+  { id: 'examenes', texto: 'Modelos de examen', href: url('/examenes/') },
+  { id: 'compilador', texto: 'Compilador', href: url('/compilador/') },
+];
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo} · AEyD 3640</title>
+    <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
+    <meta name="description" content="Algoritmos y Estructura de Datos (3640, UNLaM): teoría, visualizadores, ejercicios con solución en C y compilador en el navegador." />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="barra">
+      <a class="logo" href={url('/')}>AEyD 3640</a>
+      <nav aria-label="Principal">
+        {nav.map((n) => (
+          <a href={n.href} aria-current={seccion === n.id ? 'page' : undefined}>{n.texto}</a>
+        ))}
+      </nav>
+    </header>
+    <main id="contenido" class:list={['principal', { completo: ancho === 'completo' }]}>
+      <slot />
+    </main>
+    {ancho === 'normal' && (
+      <footer class="pie">
+        <p>Contenido basado exclusivamente en el material de la cátedra 3640 (UNLaM). Hecho para estudiar.</p>
+      </footer>
+    )}
+  </body>
+</html>

@@ -1,0 +1,17 @@
+Archivo antes de ordenar:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2036    12   8500.00  12000.00
+CLA0010 Clavo 2 pulg    Ferreteria Sur  10/03/2026 10/03/2031   500      2.10      3.50
+TOR0001 Tornillo 3/4    Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+ARA0002 Arandela        Bulonera Norte  02/02/2026 02/02/2032   900      0.80      1.20
+PIN0007 Pinza           Herramientas SA 20/05/2026 20/05/2040    30   4300.00   6100.00
+CLA0005 Clavo 1 pulg    Ferreteria Sur  10/03/2026 10/03/2031   750      1.90      3.00
+
+Archivo ordenado por codigo:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+ARA0002 Arandela        Bulonera Norte  02/02/2026 02/02/2032   900      0.80      1.20
+CLA0005 Clavo 1 pulg    Ferreteria Sur  10/03/2026 10/03/2031   750      1.90      3.00
+CLA0010 Clavo 2 pulg    Ferreteria Sur  10/03/2026 10/03/2031   500      2.10      3.50
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2036    12   8500.00  12000.00
+PIN0007 Pinza           Herramientas SA 20/05/2026 20/05/2040    30   4300.00   6100.00
+TOR0001 Tornillo 3/4    Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00

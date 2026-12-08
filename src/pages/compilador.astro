@@ -1,0 +1,387 @@
+---
+import Base from '../layouts/Base.astro';
+
+// Plantillas: las bibliotecas comunes del sitio + un main.c mínimo.
+const mainMinimo = (titulo: string, cuerpo: string) =>
+  `/* ${titulo} */\n#include <stdio.h>\n${cuerpo}`;
+const plantillas = [
+  {
+    id: 'hola',
+    titulo: 'Programa vacío',
+    archivos: [{ nombre: 'main.c', contenido: mainMinimo('Programa vacío', '\nint main(void)\n{\n    printf("Hola, AEyD!\\n");\n    return 0;\n}\n') }],
+    entrada: '',
+  },
+  ...['pilaEstatica', 'pilaDinamica'].map((b) => ({
+    id: b,
+    titulo: b === 'pilaEstatica' ? 'Pila estática' : 'Pila dinámica',
+    archivos: [
+      ...archivosDeComun(b),
+      {
+        nombre: 'main.c',
+        contenido: mainMinimo(`Prueba de la ${b === 'pilaEstatica' ? 'pila estática' : 'pila dinámica'}`,
+          '#include "pila.h"\n\nint main(void)\n{\n    tPila   pila;\n    int     numero;\n\n    crearPila(&pila);\n' +
+          '    while(scanf("%d", &numero) == 1 && numero != 0)\n    {\n        ponerEnPila(&pila, &numero, sizeof(numero));\n    }\n' +
+          '    while(sacarDePila(&pila, &numero, sizeof(numero)))\n    {\n        printf("%d\\n", numero);\n    }\n    return 0;\n}\n'),
+      },
+    ],
+    entrada: '5 8 2 0\n',
+  })),
+];
+
+function archivosDeComun(biblioteca: string) {
+  const todos = import.meta.glob('/soluciones/_comun/*/*.{c,h}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const prefijo = `/soluciones/_comun/${biblioteca}/`;
+  return Object.entries(todos)
+    .filter(([r]) => r.startsWith(prefijo))
+    .map(([r, contenido]) => ({ nombre: r.slice(prefijo.length), contenido }));
+}
+---
+<Base titulo="Compilador" seccion="compilador" ancho="completo">
+  <div class="ide">
+    <aside class="archivos">
+      <p class="chico suave rotulo">PROYECTO</p>
+      <p class="titulo-proyecto"><b id="titulo-proyecto">Programa vacío</b></p>
+      <ul id="lista-archivos" class="lista"></ul>
+      <form id="nuevo-archivo" class="nuevo">
+        <input name="nombre" placeholder="nuevo.c o nuevo.h" aria-label="Nombre del archivo nuevo" pattern="[A-Za-z0-9_\-]+\.(c|h)" required />
+        <button class="boton" type="submit" title="Agregar archivo">＋</button>
+      </form>
+      <div id="bloque-datos" hidden>
+        <p class="chico suave rotulo">ARCHIVOS DE DATOS</p>
+        <ul id="lista-datos" class="lista chico"></ul>
+        <button class="boton" id="borrar-datos" style="font-size:0.78rem;padding:0.25rem 0.6rem">Borrar archivos de datos</button>
+      </div>
+      <p class="chico suave rotulo">PLANTILLAS</p>
+      <ul class="lista chico">
+        {plantillas.map((p) => <li><button class="enlace" data-plantilla={p.id}>{p.titulo}</button></li>)}
+      </ul>
+      <p class="chico suave ayuda">Tu proyecto se guarda solo en este navegador. Todo corre acá, sin servidor.</p>
+    </aside>
+
+    <section class="editor-zona" aria-label="Editor">
+      <div class="pestania-activa"><span id="nombre-activo">main.c</span><span class="suave chico" id="estado-guardado"></span></div>
+      <div id="editor"></div>
+    </section>
+
+    <section class="consola" aria-label="Ejecución">
+      <div class="botonera">
+        <button class="boton primario" id="ejecutar" disabled>Cargando compilador…</button>
+        <span class="chico suave">Ctrl + Enter</span>
+      </div>
+      <label class="rotulo chico" for="entrada">Entrada (stdin): lo que escribirías por teclado</label>
+      <textarea id="entrada" rows="5" spellcheck="false"></textarea>
+      <p class="rotulo chico">Salida</p>
+      <pre id="salida" aria-live="polite"><span class="suave">Apretá «Compilar y ejecutar».</span></pre>
+    </section>
+  </div>
+  <script type="application/json" id="plantillas" set:html={JSON.stringify(plantillas)} />
+</Base>
+
+<script>
+  import { EditorState } from '@codemirror/state';
+  import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view';
+  import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+  import { syntaxHighlighting, defaultHighlightStyle, indentUnit, bracketMatching } from '@codemirror/language';
+  import { cpp } from '@codemirror/lang-cpp';
+  import { searchKeymap } from '@codemirror/search';
+  import type { ResultadoEjecucion, ArchivoDatos } from '../compilador/motor';
+
+  interface Archivo { nombre: string; contenido: string }
+  interface Proyecto { titulo: string; archivos: Archivo[]; entrada: string }
+
+  const CLAVE = 'aeyd3640:compilador:proyecto';
+  const TIEMPO_MAXIMO_MS = 10000;
+  const plantillas = JSON.parse(document.getElementById('plantillas')!.textContent!) as (Proyecto & { id: string })[];
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const lista = $('lista-archivos');
+  const entrada = $<HTMLTextAreaElement>('entrada');
+  const salida = $('salida');
+  const botonEjecutar = $<HTMLButtonElement>('ejecutar');
+
+  let proyecto: Proyecto;
+  let activo = 0;
+  let datos: ArchivoDatos[] = [];
+  const estados = new Map<string, EditorState>();
+
+  // ---------- Persistencia ----------
+  function guardar() {
+    sincronizarActivo();
+    proyecto.entrada = entrada.value;
+    try { localStorage.setItem(CLAVE, JSON.stringify(proyecto)); } catch { /* sin almacenamiento */ }
+  }
+  function cargarInicial(): Proyecto {
+    try {
+      const pedido = localStorage.getItem('aeyd3640:abrir');
+      if (pedido) {
+        localStorage.removeItem('aeyd3640:abrir');
+        return JSON.parse(pedido);
+      }
+      const guardado = localStorage.getItem(CLAVE);
+      if (guardado) return JSON.parse(guardado);
+    } catch { /* sin almacenamiento */ }
+    return structuredClone(plantillas[0]);
+  }
+
+  // ---------- Editor ----------
+  const extensiones = [
+    lineNumbers(), history(), drawSelection(), highlightActiveLine(), bracketMatching(),
+    indentUnit.of('    '), cpp(), syntaxHighlighting(defaultHighlightStyle),
+    keymap.of([
+      { key: 'Mod-Enter', run: () => { ejecutar(); return true; } },
+      indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap,
+    ]),
+    EditorView.updateListener.of((u) => { if (u.docChanged) programarGuardado(); }),
+  ];
+  const vista = new EditorView({ parent: $('editor') });
+  let temporizadorGuardado: number | undefined;
+  function programarGuardado() {
+    window.clearTimeout(temporizadorGuardado);
+    $('estado-guardado').textContent = '';
+    temporizadorGuardado = window.setTimeout(() => { guardar(); $('estado-guardado').textContent = ' · guardado'; }, 500);
+  }
+  function estadoDe(a: Archivo): EditorState {
+    let s = estados.get(a.nombre);
+    if (!s) { s = EditorState.create({ doc: a.contenido, extensions: extensiones }); estados.set(a.nombre, s); }
+    return s;
+  }
+  function sincronizarActivo() {
+    const a = proyecto.archivos[activo];
+    if (a) { a.contenido = vista.state.doc.toString(); estados.set(a.nombre, vista.state); }
+  }
+  function abrir(i: number, linea?: number) {
+    sincronizarActivo();
+    activo = Math.max(0, Math.min(i, proyecto.archivos.length - 1));
+    vista.setState(estadoDe(proyecto.archivos[activo]));
+    $('nombre-activo').textContent = proyecto.archivos[activo].nombre;
+    if (linea) {
+      const l = vista.state.doc.line(Math.min(linea, vista.state.doc.lines));
+      vista.dispatch({ selection: { anchor: l.from }, scrollIntoView: true });
+    }
+    vista.focus();
+    pintarLista();
+  }
+
+  // ---------- Archivos ----------
+  function pintarLista() {
+    lista.innerHTML = '';
+    proyecto.archivos.forEach((a, i) => {
+      const li = document.createElement('li');
+      li.className = i === activo ? 'activo' : '';
+      const b = document.createElement('button');
+      b.className = 'enlace';
+      b.textContent = a.nombre;
+      b.addEventListener('click', () => abrir(i));
+      li.append(b);
+      if (a.nombre !== 'main.c') {
+        const x = document.createElement('button');
+        x.className = 'quitar';
+        x.title = `Quitar ${a.nombre}`;
+        x.setAttribute('aria-label', `Quitar ${a.nombre}`);
+        x.textContent = '×';
+        x.addEventListener('click', () => {
+          if (!confirm(`¿Quitar ${a.nombre} del proyecto?`)) return;
+          sincronizarActivo();
+          estados.delete(a.nombre);
+          proyecto.archivos.splice(i, 1);
+          activo = Math.min(activo, proyecto.archivos.length - 1);
+          vista.setState(estadoDe(proyecto.archivos[activo]));
+          $('nombre-activo').textContent = proyecto.archivos[activo].nombre;
+          pintarLista();
+          guardar();
+        });
+        li.append(x);
+      }
+      lista.append(li);
+    });
+  }
+  $<HTMLFormElement>('nuevo-archivo').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = (e.currentTarget as HTMLFormElement).elements.namedItem('nombre') as HTMLInputElement;
+    const nombre = input.value.trim();
+    if (proyecto.archivos.some((a) => a.nombre === nombre)) { input.setCustomValidity('Ya existe'); input.reportValidity(); return; }
+    const guarda = nombre.replace(/\W/g, '_').toUpperCase() + '_';
+    proyecto.archivos.push({ nombre, contenido: nombre.endsWith('.h') ? `#ifndef ${guarda}\n#define ${guarda}\n\n\n#endif\n` : `#include <stdio.h>\n\n` });
+    input.value = '';
+    abrir(proyecto.archivos.length - 1);
+    guardar();
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-plantilla]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!confirm('Esto reemplaza el proyecto actual. ¿Seguir?')) return;
+      cargarProyecto(structuredClone(plantillas.find((p) => p.id === b.dataset.plantilla)!));
+      guardar();
+    }));
+
+  function cargarProyecto(p: Proyecto) {
+    proyecto = p;
+    estados.clear();
+    activo = Math.max(0, p.archivos.findIndex((a) => a.nombre === 'main.c'));
+    $('titulo-proyecto').textContent = p.titulo;
+    entrada.value = p.entrada ?? '';
+    vista.setState(estadoDe(p.archivos[activo]));
+    $('nombre-activo').textContent = p.archivos[activo].nombre;
+    datos = [];
+    pintarDatos();
+    pintarLista();
+  }
+
+  // ---------- Archivos de datos (los que crea el programa con fopen) ----------
+  function pintarDatos() {
+    $('bloque-datos').hidden = datos.length === 0;
+    const ul = $('lista-datos');
+    ul.innerHTML = '';
+    datos.forEach((d) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.textContent = `${d.nombre} (${d.bytes.length} bytes)`;
+      a.href = URL.createObjectURL(new Blob([d.bytes as BlobPart]));
+      a.download = d.nombre;
+      li.append(a);
+      ul.append(li);
+    });
+  }
+  $('borrar-datos').addEventListener('click', () => { datos = []; pintarDatos(); });
+
+  // ---------- Ejecución en un Web Worker ----------
+  let worker: Worker;
+  function nuevoWorker() {
+    worker = new Worker(new URL('../compilador/worker.ts', import.meta.url), { type: 'module' });
+    worker.postMessage({ tipo: 'precargar' });
+    return new Promise<void>((ok) => {
+      worker.onmessage = (e) => {
+        if (e.data.tipo === 'listo') ok();
+        if (e.data.tipo === 'fallo') mostrarTexto(`No se pudo cargar el compilador: ${e.data.mensaje}`, 'err');
+      };
+    });
+  }
+  function mostrarTexto(texto: string, clase: string) {
+    salida.innerHTML = '';
+    const s = document.createElement('span');
+    s.className = clase;
+    s.textContent = texto;
+    salida.append(s);
+  }
+  function listo() {
+    botonEjecutar.disabled = false;
+    botonEjecutar.textContent = '▶ Compilar y ejecutar';
+  }
+
+  function mostrarResultado(r: ResultadoEjecucion) {
+    salida.innerHTML = '';
+    const nombres = proyecto.archivos.filter((a) => a.nombre.endsWith('.c')).map((a) => a.nombre).join(' ');
+    const encabezado = document.createElement('span');
+    encabezado.className = 'suave';
+    encabezado.textContent = `$ cc ${nombres} -o programa\n`;
+    salida.append(encabezado);
+    if (r.estado === 'error-compilacion') {
+      const t = document.createElement('span');
+      t.className = 'err';
+      t.textContent = 'Error de compilación:\n';
+      salida.append(t);
+    } else {
+      const t = document.createElement('span');
+      t.className = 'suave';
+      t.textContent = 'Compilado sin errores.\n$ ./programa\n';
+      salida.append(t);
+    }
+    for (const p of r.partes) {
+      // Cada error "archivo.c(línea): ..." es un enlace que lleva a la línea.
+      const trozos = p.texto.split(/^([\w.\-]+\.[ch])\((\d+)\)/m);
+      for (let i = 0; i < trozos.length; i++) {
+        if (i % 3 === 0) {
+          const s = document.createElement('span');
+          s.className = p.tipo === 'err' ? 'err' : '';
+          s.textContent = trozos[i];
+          salida.append(s);
+        } else if (i % 3 === 1) {
+          const archivo = trozos[i];
+          const linea = Number(trozos[i + 1]);
+          const a = document.createElement('button');
+          a.className = 'ir-a-linea';
+          a.textContent = `${archivo}:${linea}`;
+          a.addEventListener('click', () => {
+            const idx = proyecto.archivos.findIndex((x) => x.nombre === archivo);
+            if (idx >= 0) abrir(idx, linea);
+          });
+          salida.append(a);
+          i++;
+        }
+      }
+    }
+    if (r.estado !== 'error-compilacion') {
+      const fin = document.createElement('span');
+      fin.className = 'suave';
+      const codigo = r.codigoSalida ?? 0;
+      fin.textContent = `\n[programa terminado${r.estado === 'error-ejecucion' ? ' con un error de ejecución' : `, código ${codigo}`}]`;
+      salida.append(fin);
+    }
+    datos = r.datos;
+    pintarDatos();
+  }
+
+  async function ejecutar() {
+    if (botonEjecutar.disabled) return;
+    guardar();
+    botonEjecutar.disabled = true;
+    botonEjecutar.textContent = 'Ejecutando…';
+    mostrarTexto('Compilando…', 'suave');
+    const pedido = { archivos: proyecto.archivos, entrada: entrada.value.endsWith('\n') || !entrada.value ? entrada.value : `${entrada.value}\n`, datos };
+    const resultado = await new Promise<ResultadoEjecucion | null>((ok) => {
+      const corte = window.setTimeout(() => ok(null), TIEMPO_MAXIMO_MS);
+      worker.onmessage = (e) => {
+        if (e.data.tipo === 'resultado') { window.clearTimeout(corte); ok(e.data.resultado); }
+        if (e.data.tipo === 'fallo') { window.clearTimeout(corte); mostrarTexto(`Error interno: ${e.data.mensaje}`, 'err'); ok(null); }
+      };
+      worker.postMessage({ tipo: 'ejecutar', pedido });
+    });
+    if (resultado) {
+      mostrarResultado(resultado);
+      listo();
+    } else if (botonEjecutar.textContent === 'Ejecutando…') {
+      worker.terminate();
+      mostrarTexto(`El programa tardó más de ${TIEMPO_MAXIMO_MS / 1000} segundos y se cortó.\n¿Hay un bucle infinito, o un scanf esperando más datos de los que hay en la entrada?`, 'err');
+      botonEjecutar.textContent = 'Reiniciando compilador…';
+      await nuevoWorker();
+      listo();
+    }
+  }
+  botonEjecutar.addEventListener('click', ejecutar);
+  entrada.addEventListener('input', programarGuardado);
+
+  cargarProyecto(cargarInicial());
+  guardar();
+  nuevoWorker().then(listo);
+</script>
+
+<style>
+  .ide { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(320px, 420px); height: calc(100vh - 58px); min-height: 560px; }
+  @media (max-width: 1000px) { .ide { grid-template-columns: minmax(0, 1fr); height: auto; } .editor-zona { min-height: 60vh; } }
+  .archivos { border-right: 1px solid var(--borde); padding: 1rem; background: var(--superficie); overflow-y: auto; }
+  .rotulo { margin: 1rem 0 0.3rem; letter-spacing: 0.04em; }
+  .archivos .rotulo:first-child { margin-top: 0; }
+  .titulo-proyecto { margin: 0 0 0.6rem; }
+  .lista { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+  .lista :global(li) { display: flex; align-items: center; justify-content: space-between; border-radius: 6px; }
+  .lista :global(li.activo) { background: #e8e8e4; }
+  .archivos :global(.enlace) { font: inherit; background: none; border: 0; padding: 0.25rem 0.4rem; cursor: pointer; text-align: left; color: var(--texto); font-family: var(--mono); font-size: 0.85rem; }
+  .archivos :global(.quitar) { background: none; border: 0; cursor: pointer; color: var(--texto-suave); font-size: 1rem; padding: 0 0.4rem; }
+  .nuevo { display: flex; gap: 0.3rem; }
+  .nuevo input { min-width: 0; flex: 1; font: inherit; font-size: 0.8rem; padding: 0.3rem 0.4rem; border: 1px solid var(--borde); border-radius: 6px; }
+  .nuevo .boton { padding: 0.2rem 0.5rem; }
+  .ayuda { margin-top: 1.5rem; }
+
+  .editor-zona { display: flex; flex-direction: column; min-width: 0; background: var(--superficie); }
+  .pestania-activa { padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.85rem; border-bottom: 1px solid var(--borde); }
+  #editor { flex: 1; min-height: 0; overflow: auto; }
+  #editor :global(.cm-editor) { height: 100%; font-size: 0.9rem; }
+  #editor :global(.cm-scroller) { font-family: var(--mono); }
+
+  .consola { display: flex; flex-direction: column; padding: 1rem; gap: 0.3rem; border-left: 1px solid var(--borde); min-width: 0; }
+  .botonera { display: flex; align-items: center; gap: 0.8rem; }
+  #entrada { font-family: var(--mono); font-size: 0.85rem; border: 1px solid var(--borde); border-radius: 8px; padding: 0.5rem; resize: vertical; }
+  #salida { flex: 1; margin: 0; white-space: pre-wrap; word-break: break-word; overflow-y: auto; min-height: 200px; font-size: 0.82rem; }
+  #salida :global(.err) { color: #ff9b9b; }
+  #salida :global(.suave) { color: #9a9a96; }
+  #salida :global(.ir-a-linea) { font: inherit; color: #ffd27a; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+</style>

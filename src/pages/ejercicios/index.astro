@@ -1,0 +1,119 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+import { DIFICULTADES } from '../../data/dificultad';
+
+const unidades = (await getCollection('unidades')).sort((a, b) => a.data.numero - b.data.numero);
+const ejercicios = (await getCollection('ejercicios')).sort((a, b) =>
+  a.data.unidad - b.data.unidad || a.data.numero.localeCompare(b.data.numero, 'es', { numeric: true }));
+const grupos = unidades
+  .map((u) => ({ unidad: u, ejercicios: ejercicios.filter((e) => e.data.unidad === u.data.numero) }));
+const total = ejercicios.length;
+---
+<Base titulo="Ejercicios" seccion="ejercicios">
+  <h1>Ejercicios de la guía</h1>
+  <p class="suave"><span id="n-total">{total}</span> ejercicios cargados · <span id="n-resueltos">0</span> resueltos por vos.
+    Los enunciados son textuales de la guía 2026; la dificultad es una estimación y la podés discutir.</p>
+
+  <div class="filtros caja" role="group" aria-label="Filtros">
+    <div>
+      <b>Unidad</b>
+      <button class="etiqueta llena" data-filtro="unidad" data-valor="todas">Todas</button>
+      {unidades.map((u) => (
+        <button class="etiqueta" data-filtro="unidad" data-valor={u.data.numero}>{u.data.numero === 0 ? 'Repaso' : `${u.data.numero} ${u.data.corto}`}</button>
+      ))}
+    </div>
+    <div>
+      <b>Dificultad</b>
+      <button class="etiqueta llena" data-filtro="dificultad" data-valor="todas">Todas</button>
+      {Object.entries(DIFICULTADES).map(([n, d]) => (
+        <button class="etiqueta" data-filtro="dificultad" data-valor={n} title={d.descripcion}>{d.puntos} {d.etiqueta}</button>
+      ))}
+      <label class="chico"><input type="checkbox" id="ocultar-resueltos" /> Ocultar resueltos</label>
+    </div>
+  </div>
+
+  {grupos.map((g) => (
+    <section class="grupo" data-unidad={g.unidad.data.numero}>
+      <h2>{g.unidad.data.numero === 0 ? 'Repaso' : `Unidad ${g.unidad.data.numero}`} · {g.unidad.data.corto}</h2>
+      {g.ejercicios.length === 0 ? (
+        <p class="pendiente">Los ejercicios de esta unidad se cargan en la próxima etapa.</p>
+      ) : (
+        <div class="grilla">
+          {g.ejercicios.map((e) => (
+            <a class="caja ejercicio" href={url(`/ejercicios/${e.id}/`)} data-id={e.id} data-dificultad={e.data.dificultad}>
+              <span class="etiqueta">{e.data.numero}</span>
+              <span class="etiqueta">{DIFICULTADES[e.data.dificultad].puntos} {DIFICULTADES[e.data.dificultad].etiqueta}</span>
+              <span class="tilde" aria-hidden="true"></span>
+              <h3>{e.data.titulo}</h3>
+              <p class="suave chico">{e.data.resumen}</p>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  ))}
+  <p class="pendiente vacio" hidden>Ningún ejercicio coincide con los filtros.</p>
+</Base>
+
+<script>
+  import { resueltos } from '../../lib/progreso';
+  const estado = { unidad: 'todas', dificultad: 'todas' };
+  const params = new URLSearchParams(location.search);
+  if (params.get('unidad')) estado.unidad = params.get('unidad')!;
+  if (params.get('dificultad')) estado.dificultad = params.get('dificultad')!;
+  const ocultar = document.getElementById('ocultar-resueltos') as HTMLInputElement;
+
+  function aplicar() {
+    const hechos = new Set(resueltos());
+    document.getElementById('n-resueltos')!.textContent = String(hechos.size);
+    document.querySelectorAll<HTMLButtonElement>('[data-filtro]').forEach((b) => {
+      b.classList.toggle('llena', estado[b.dataset.filtro as 'unidad' | 'dificultad'] === b.dataset.valor);
+      b.setAttribute('aria-pressed', String(b.classList.contains('llena')));
+    });
+    let visibles = 0;
+    document.querySelectorAll<HTMLElement>('.grupo').forEach((g) => {
+      const mostrarGrupo = estado.unidad === 'todas' || g.dataset.unidad === estado.unidad;
+      let enGrupo = 0;
+      g.querySelectorAll<HTMLElement>('.ejercicio').forEach((e) => {
+        const resuelto = hechos.has(e.dataset.id!);
+        e.classList.toggle('resuelto', resuelto);
+        const ver = mostrarGrupo && (estado.dificultad === 'todas' || e.dataset.dificultad === estado.dificultad) && !(ocultar.checked && resuelto);
+        e.hidden = !ver;
+        if (ver) enGrupo++;
+      });
+      const pendiente = g.querySelector('.pendiente');
+      g.hidden = !mostrarGrupo || (!pendiente && enGrupo === 0) || (!!pendiente && estado.dificultad !== 'todas');
+      visibles += enGrupo;
+    });
+    (document.querySelector('.vacio') as HTMLElement).hidden = visibles > 0 || estado.unidad === 'todas' && estado.dificultad === 'todas';
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-filtro]').forEach((b) =>
+    b.addEventListener('click', () => {
+      estado[b.dataset.filtro as 'unidad' | 'dificultad'] = b.dataset.valor!;
+      const q = new URLSearchParams();
+      if (estado.unidad !== 'todas') q.set('unidad', estado.unidad);
+      if (estado.dificultad !== 'todas') q.set('dificultad', estado.dificultad);
+      history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
+      aplicar();
+    }));
+  ocultar.addEventListener('change', aplicar);
+  window.addEventListener('progreso-cambio', aplicar);
+  aplicar();
+</script>
+
+<style>
+  .filtros { display: flex; flex-direction: column; gap: 0.7rem; margin: 1.2rem 0 0.5rem; }
+  .filtros > div { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  .filtros b { margin-right: 0.4rem; font-size: 0.9rem; }
+  .filtros button.etiqueta { cursor: pointer; font: inherit; font-size: 0.82rem; padding: 0.15rem 0.7rem; }
+  .filtros label { margin-left: 1rem; display: flex; gap: 0.3rem; align-items: center; }
+  .ejercicio { text-decoration: none; position: relative; transition: border-color 150ms ease-out; }
+  .ejercicio:hover { border-color: var(--borde-fuerte); }
+  .ejercicio h3 { margin: 0.7rem 0 0.3rem; }
+  .ejercicio p { margin: 0; }
+  .tilde { position: absolute; top: 1rem; right: 1rem; width: 1.1rem; height: 1.1rem; border: 1.5px solid var(--borde-fuerte); border-radius: 4px; }
+  .ejercicio.resuelto .tilde { background: var(--acento); border-color: var(--acento); }
+  .ejercicio.resuelto .tilde::after { content: '✓'; color: var(--acento-texto); font-size: 0.75rem; position: absolute; inset: 0; display: grid; place-items: center; }
+</style>

@@ -1,0 +1,55 @@
+Se cargaron 0 productos desde "datos".
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+codigo|descripcion|proveedor|dd/mm/aaaa|dd/mm/aaaa|cantidad|precioCompra|precioVenta
+Producto apilado.
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+codigo|descripcion|proveedor|dd/mm/aaaa|dd/mm/aaaa|cantidad|precioCompra|precioVenta
+Producto apilado.
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+codigo|descripcion|proveedor|dd/mm/aaaa|dd/mm/aaaa|cantidad|precioCompra|precioVenta
+Producto apilado.
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2036    12   8500.00  12000.00
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+Se saco:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2036    12   8500.00  12000.00
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+Se guardaron 2 productos en "datos".

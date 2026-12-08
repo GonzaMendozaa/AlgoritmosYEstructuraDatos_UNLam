@@ -1,0 +1,104 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const unidades = await getCollection('unidades');
+  return unidades.map((u) => ({ params: { id: u.id }, props: { unidad: u } }));
+}
+const { unidad } = Astro.props;
+const { Content } = await render(unidad);
+const ejercicios = (await getCollection('ejercicios')).filter((e) => e.data.unidad === unidad.data.numero);
+const todas = (await getCollection('unidades')).sort((a, b) => a.data.numero - b.data.numero);
+const i = todas.findIndex((u) => u.id === unidad.id);
+const anterior = todas[i - 1];
+const siguiente = todas[i + 1];
+---
+<Base titulo={unidad.data.titulo} seccion="unidades">
+  <div class="disposicion" data-unidad={unidad.id}>
+    <aside class="indice">
+      <div class="caja">
+        <p class="chico suave" style="margin:0">{unidad.data.numero === 0 ? 'REPASO' : `UNIDAD ${unidad.data.numero}`}</p>
+        <nav aria-label="Secciones de la unidad">
+          <ol>
+            {unidad.data.secciones.map((s) => <li><a href={`#${s.id}`} data-seccion={s.id}>{s.titulo}</a></li>)}
+            <li><a href={url(`/ejercicios/?unidad=${unidad.data.numero}`)}>Ejercicios de la unidad ({ejercicios.length}) →</a></li>
+          </ol>
+        </nav>
+        <div class="barra-progreso"><span></span></div>
+        <p class="chico suave" style="margin:0.4rem 0 0"><span class="n-leidas">0</span> de {unidad.data.secciones.length} secciones leídas</p>
+      </div>
+    </aside>
+    <article class="cuerpo">
+      <p class="miga"><a href={url('/unidades/')}>Unidades</a> / {unidad.data.corto}</p>
+      <span class="etiqueta">Semanas {unidad.data.semanas}</span>
+      <h1>{unidad.data.titulo}</h1>
+      {unidad.data.borrador && (
+        <p class="pendiente">Esta unidad está en preparación. Se completa en la próxima etapa siguiendo el molde de la Unidad 2 (Pila).</p>
+      )}
+      <Content />
+      <nav class="anterior-siguiente">
+        {anterior ? <a class="boton" href={url(`/unidades/${anterior.id}/`)}>← {anterior.data.corto}</a> : <span></span>}
+        {siguiente && <a class="boton" href={url(`/unidades/${siguiente.id}/`)}>{siguiente.data.corto} →</a>}
+      </nav>
+    </article>
+  </div>
+</Base>
+
+<script>
+  import { leidas, marcarLeida } from '../../lib/progreso';
+  const raiz = document.querySelector<HTMLElement>('.disposicion')!;
+  const unidad = raiz.dataset.unidad!;
+  const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('.indice a[data-seccion]')];
+  function pintar() {
+    const hechas = new Set(leidas());
+    let n = 0;
+    enlaces.forEach((a) => {
+      const ok = hechas.has(`${unidad}#${a.dataset.seccion}`);
+      a.classList.toggle('leida', ok);
+      if (ok) n++;
+    });
+    raiz.querySelector('.n-leidas')!.textContent = String(n);
+    (raiz.querySelector('.barra-progreso > span') as HTMLElement).style.width = enlaces.length ? `${(100 * n) / enlaces.length}%` : '0';
+  }
+  // Una sección cuenta como leída cuando su final entra en pantalla.
+  const obs = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      if (e.isIntersecting) {
+        const id = (e.target as HTMLElement).dataset.finDe;
+        if (id) marcarLeida(`${unidad}#${id}`);
+      }
+    });
+  }, { rootMargin: '0px 0px -20% 0px' });
+  enlaces.forEach((a) => {
+    const titulo = document.getElementById(a.dataset.seccion!);
+    if (!titulo) return;
+    // Marcador al final de la sección: justo antes del siguiente h2 o al final del artículo.
+    let fin: Element | null = titulo.nextElementSibling;
+    while (fin && fin.tagName !== 'H2' && fin.nextElementSibling) fin = fin.nextElementSibling;
+    const marca = document.createElement('span');
+    marca.dataset.finDe = a.dataset.seccion;
+    if (fin && fin.tagName === 'H2') fin.before(marca); else titulo.parentElement!.querySelector('.anterior-siguiente')?.before(marca);
+    obs.observe(marca);
+  });
+  pintar();
+  window.addEventListener('progreso-cambio', pintar);
+</script>
+
+<style>
+  .disposicion { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 3rem; }
+  .indice .caja { position: sticky; top: 5rem; }
+  .indice ol { padding-left: 1.2rem; margin: 0.6rem 0 1rem; font-size: 0.92rem; line-height: 1.9; }
+  .indice a { text-decoration: none; color: var(--texto-suave); }
+  .indice a:hover { color: var(--texto); }
+  .indice a.leida { color: var(--texto); }
+  .indice a.leida::after { content: ' ✓'; }
+  .cuerpo { max-width: 860px; }
+  .cuerpo :global(h2) { scroll-margin-top: 5rem; }
+  .anterior-siguiente { display: flex; justify-content: space-between; margin-top: 3rem; }
+  @media (max-width: 900px) {
+    .disposicion { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .indice .caja { position: static; }
+  }
+</style>

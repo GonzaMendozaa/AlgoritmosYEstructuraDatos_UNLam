@@ -1,0 +1,41 @@
+Se cargaron 2 productos desde "datos".
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0010 Clavo 2 pulg    Ferreteria Sur  10/03/2026 10/03/2031   500      2.10      3.50
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+Se saco:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0010 Clavo 2 pulg    Ferreteria Sur  10/03/2026 10/03/2031   500      2.10      3.50
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+Se saco:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+TOR0001 Tornillo 3/4    Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+La pila esta vacia.
+
+1 - Cargar producto
+2 - Ver tope
+3 - Sacar de la pila
+0 - Salir
+Opcion: 
+La pila quedo vacia: no se deja archivo.

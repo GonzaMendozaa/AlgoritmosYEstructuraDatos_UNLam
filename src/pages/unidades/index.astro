@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+const unidades = (await getCollection('unidades')).sort((a, b) => a.data.numero - b.data.numero);
+---
+<Base titulo="Unidades" seccion="unidades">
+  <h1>Unidades</h1>
+  <p class="suave">Las seis unidades del programa analítico, más el repaso de Tópicos de Programación.</p>
+  <ol class="lista-unidades">
+    {unidades.map((u) => (
+      <li class="caja">
+        <a href={url(`/unidades/${u.id}/`)}>
+          <span class="etiqueta">{u.data.numero === 0 ? 'Repaso' : `Unidad ${u.data.numero}`}</span>
+          <span class="etiqueta">Semanas {u.data.semanas}</span>
+          {u.data.borrador && <span class="etiqueta">En preparación</span>}
+          <h2>{u.data.titulo}</h2>
+          <p class="suave">{u.data.resumen}</p>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>
+<style>
+  .lista-unidades { list-style: none; padding: 0; display: grid; gap: 1rem; }
+  .lista-unidades a { text-decoration: none; display: block; }
+  .lista-unidades h2 { margin: 0.6rem 0 0.3rem; font-size: 1.3rem; }
+  .lista-unidades p { margin: 0; }
+</style>

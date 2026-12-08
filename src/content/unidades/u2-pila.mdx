@@ -1,0 +1,249 @@
+---
+numero: 2
+titulo: Pila como TDA
+corto: Pila
+semanas: 2 y 3
+resumen: LIFO, las siete primitivas, implementación estática y dinámica con primitivas coherentes, y pila sobre lista circular.
+secciones:
+  - { id: lifo, titulo: Qué es una pila (LIFO) }
+  - { id: primitivas, titulo: Las siete primitivas }
+  - { id: estatica, titulo: Implementación estática }
+  - { id: dinamica, titulo: Implementación dinámica }
+  - { id: comparacion, titulo: Estática vs. dinámica }
+  - { id: circular, titulo: Pila en lista circular }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import VisualizadorPila from '../../components/VisualizadorPila.astro';
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo de la unidad (guía 2026): comprender el concepto, funcionamiento y usos de un TDA Pila, y sus diferentes implementaciones.</p>
+
+<h2 id="lifo">Qué es una pila (LIFO)</h2>
+
+Una pila es un TDA que **solo permite acceder al elemento más recientemente agregado**: el último que entra es el primero que sale (*LIFO, Last In, First Out*). Como todo TDA, define *qué* se puede hacer con los datos, y oculta *cómo* están guardados.
+
+Los apuntes de la cátedra son tajantes con lo que **no** se puede hacer con una pila:
+
+- Ninguna operación que no sea una de las siete primitivas.
+- Recorrerla para inspeccionar, contar cuántos elementos hay u otras acciones.
+- Sacar de cualquier lugar: solo del tope.
+- Ver otra cosa que no sea el tope.
+
+Si un ejercicio te pide "contar los elementos de la pila", la única forma válida es sacarlos (con `sacarDePila`) y, si hace falta, volver a ponerlos, por ejemplo usando una segunda pila.
+
+<h2 id="primitivas">Las siete primitivas</h2>
+
+Las mismas firmas sirven para la implementación estática y la dinámica. Eso es lo que permite cambiar una por otra sin tocar el programa que usa la pila.
+
+| Primitiva | Qué hace | ¿Puede fallar? |
+|---|---|---|
+| `void crearPila(tPila *p)` | Deja la pila vacía. Es la primera operación, antes de cualquier otra. | No |
+| `int pilaLlena(const tPila *p, unsigned cantBytes)` | Indica si **no** entra un dato de `cantBytes` bytes. | No |
+| `int ponerEnPila(tPila *p, const void *d, unsigned cantBytes)` | Copia el dato al tope. | Sí: devuelve 0 si no hay lugar |
+| `int verTope(const tPila *p, void *d, unsigned cantBytes)` | Copia el dato del tope sin sacarlo. | Sí: devuelve 0 si está vacía |
+| `int pilaVacia(const tPila *p)` | Indica si no hay elementos. | No |
+| `int sacarDePila(tPila *p, void *d, unsigned cantBytes)` | Copia el dato del tope y lo elimina. | Sí: devuelve 0 si está vacía |
+| `void vaciarPila(tPila *p)` | Elimina todo y deja la pila lista para volver a usarse. | No |
+
+Fijate en el patrón genérico: el dato viaja como `void *` junto con su tamaño en bytes (`cantBytes`). Así la misma pila guarda `int`, un `struct` de producto o líneas de texto de distinto largo. Al sacar se copia `minimo(cantBytes, tamInfo)`, para no escribir más bytes de los que entran en el destino.
+
+<h2 id="estatica">Implementación estática</h2>
+
+La pila es un vector de bytes de tamaño fijo y un índice `tope`. La pila **crece desde el final del vector hacia el principio**: `crearPila` pone `tope = TAM_PILA`, y cada `ponerEnPila` lo baja.
+
+```c
+#define TAM_PILA    340
+
+typedef struct
+{
+    char        pila[TAM_PILA];
+    unsigned    tope;
+} tPila;
+```
+
+Por cada dato se guardan **dos cosas**: el dato y, encima, su tamaño (un `unsigned`). El tamaño es lo que permite apilar datos de distinto largo y saber cuántos bytes sacar después.
+
+```c
+int ponerEnPila(tPila *p, const void *d, unsigned cantBytes)
+{
+    if(p->tope < cantBytes + sizeof(unsigned))
+    {
+        return 0;
+    }
+    p->tope -= cantBytes;
+    memcpy(p->pila + p->tope, d, cantBytes);
+    p->tope -= sizeof(unsigned);
+    memcpy(p->pila + p->tope, &cantBytes, sizeof(unsigned));
+    return 1;
+}
+```
+
+`sacarDePila` hace el camino inverso: lee el tamaño, sube el tope, copia el dato y vuelve a subir el tope. Los bytes no se borran: simplemente dejan de contar.
+
+<h2 id="dinamica">Implementación dinámica</h2>
+
+Cada elemento es un **nodo** pedido con `malloc`, que guarda un puntero a la información, su tamaño y un puntero al siguiente nodo. La pila es un puntero al nodo del tope.
+
+```c
+typedef struct sNodo
+{
+    void           *info;
+    unsigned        tamInfo;
+    struct sNodo   *sig;
+} tNodo;
+typedef tNodo *tPila;
+```
+
+`tPila` es un `tNodo *`. Por eso las primitivas reciben `tPila *p`, un puntero a puntero: `ponerEnPila` y `sacarDePila` tienen que poder **cambiar a qué nodo apunta la pila**.
+
+```c
+int ponerEnPila(tPila *p, const void *d, unsigned cantBytes)
+{
+    tNodo *nue;
+
+    if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL ||
+       (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return 0;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    nue->sig = *p;
+    *p = nue;
+    return 1;
+}
+```
+
+Son **dos `malloc`**: uno para el nodo y otro para la información. Si el segundo falla, hay que liberar el primero antes de devolver 0. Del mismo modo, `sacarDePila` hace **dos `free`**: primero `aux->info` y después `aux`.
+
+<h2 id="comparacion">Estática vs. dinámica</h2>
+
+Usá el visualizador: cada botón ejecuta la misma primitiva sobre las dos implementaciones y muestra, línea por línea, el código del curso y cómo cambia la memoria. Con ⏮ y ⏭ avanzás de a un paso.
+
+<VisualizadorPila />
+
+| | Estática | Dinámica |
+|---|---|---|
+| Memoria | Vector fijo de `TAM_PILA` bytes | Lo que el sistema operativo le dé al programa |
+| Pila llena | Cuando no entran dato + tamaño | Cuando `malloc` devuelve `NULL` |
+| Costo por dato | `cantBytes + sizeof(unsigned)` | Un nodo + `cantBytes`, en dos `malloc` |
+| `vaciarPila` | Solo reinicia el tope | Tiene que liberar nodo por nodo |
+| Primitivas | **Las mismas firmas** | **Las mismas firmas** |
+
+**Primitivas coherentes:** el `main` de prueba del curso es idéntico para las dos implementaciones. Lo único que cambia es el `#include` de `pila.h`: `../pilaEstatica/pila.h` o `../pilaDinamica/pila.h`. Si tu programa compila y funciona con una pero no con la otra, estás dependiendo de algo que la interfaz no promete.
+
+<h2 id="circular">Pila en lista circular</h2>
+
+Es otra estrategia de implementación dinámica, con las **mismas siete primitivas**. En una lista circular, el `sig` del último nodo no es `NULL`: apunta al primero, así que siempre se puede avanzar.
+
+En la pila circular del curso, `*p` apunta al **primer** elemento que se puso, y el tope es `(*p)->sig`:
+
+```c
+int ponerEnPila(tPila *p, const void *d, unsigned cantBytes)
+{
+    tNodo *nue;
+
+    if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL ||
+       (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return 0;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    if(*p == NULL)
+    {
+        nue->sig = nue;           /* un solo nodo: se apunta a sí mismo */
+        *p = nue;
+    }
+    else
+    {
+        nue->sig = (*p)->sig;     /* el nuevo apunta al tope anterior */
+        (*p)->sig = nue;          /* y pasa a ser el nuevo tope */
+    }
+    return 1;
+}
+
+int sacarDePila(tPila *p, void *d, unsigned cantBytes)
+{
+    tNodo *aux;
+
+    if(*p == NULL)
+    {
+        return 0;
+    }
+    aux = (*p)->sig;              /* el tope */
+    memcpy(d, aux->info, minimo(cantBytes, aux->tamInfo));
+    if(aux == *p)
+    {
+        *p = NULL;                /* era el único nodo */
+    }
+    else
+    {
+        (*p)->sig = aux->sig;
+    }
+    free(aux->info);
+    free(aux);
+    return 1;
+}
+```
+
+`verTope` copia `(*p)->sig->info`. Esta misma idea, con `*p` en el último nodo, es la que se usa en la Unidad 3 para implementar la cola sobre una lista circular.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Llamar a la primitiva sin pasar la dirección"
+  mal={`tPila pila;\ncrearPila(pila);`}
+  bien={`tPila pila;\ncrearPila(&pila);`}>
+  Todas las primitivas reciben `tPila *`. En la dinámica, pasar `pila` por valor hace que `crearPila` modifique una copia y la pila real quede con basura.
+</Comparacion>
+
+<Comparacion
+  titulo="Liberar solo el nodo"
+  mal={`*p = aux->sig;\nfree(aux);`}
+  bien={`*p = aux->sig;\nfree(aux->info);\nfree(aux);`}>
+  Cada nodo tiene dos bloques de memoria. Si liberás solo el nodo, la información queda perdida en el heap (pérdida de memoria). Y el orden importa: después de `free(aux)` no se puede usar `aux->info`.
+</Comparacion>
+
+<Comparacion
+  titulo="Usar números mágicos en lugar de sizeof y #define"
+  mal={`char nomyap[50];\nponerEnPila(&pila, &num, 4);`}
+  bien={`#define TAM_NOMBRE 50\nchar nombreCompleto[TAM_NOMBRE];\nponerEnPila(&pila, &num, sizeof(num));`}>
+  De "Errores y buenas prácticas": nada de números mágicos ni nombres poco expresivos. `sizeof` además hace que el código siga funcionando si cambia el tipo.
+</Comparacion>
+
+<Comparacion
+  titulo="if sin llaves"
+  mal={`if(p->tope == TAM_PILA)\n    return 0;\n    x--;`}
+  bien={`if(p->tope == TAM_PILA)\n{\n    return 0;\n}`}>
+  Sin llaves es fácil dejar una instrucción afuera del bloque, y no da error de compilación. La cátedra pide llaves siempre, aunque sea una sola instrucción.
+</Comparacion>
+
+<Comparacion
+  titulo="Mostrar errores por la salida estándar"
+  mal={`if(!ponerEnPila(&pila, &prod, sizeof(prod)))\n{\n    printf("pila llena\\n");\n}`}
+  bien={`if(!ponerEnPila(&pila, &prod, sizeof(prod)))\n{\n    fprintf(stderr, "ERROR - pila llena.\\n");\n}`}>
+  Los errores van por `stderr` (`fprintf(stderr, ...)` o `perror`), no por `stdout`.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Qué devuelve sacarDePila si la pila está vacía?" opciones={['Basura del último dato que hubo', '0, y no modifica el dato de destino', 'Se corta el programa']} correcta={1}>
+  Las primitivas que pueden fallar devuelven 0 y no tocan nada. Por eso se usan como condición: `while(sacarDePila(&pila, &dato, sizeof(dato)))`.
+</Pregunta>
+
+<Pregunta pregunta="En la pila estática, ¿cuántos bytes ocupa un int apilado?" opciones={['4: el dato', '8: el dato más su tamaño guardado como unsigned', 'TAM_PILA']} correcta={1}>
+  `ponerEnPila` guarda el dato y encima un `unsigned` con su tamaño. Con `int` y `unsigned` de 4 bytes, son 8 bytes por elemento.
+</Pregunta>
+
+<Pregunta pregunta="¿Por qué las primitivas reciben tPila *p y no tPila p?" opciones={['Por convención, no cambia nada', 'Porque tienen que poder modificar la pila del que llama (el tope o el puntero al primer nodo)', 'Porque tPila es muy grande para copiarla']} correcta={1}>
+  En la dinámica `tPila` es un puntero: para cambiar a qué nodo apunta hay que recibir su dirección. En la estática hay que modificar `tope`. Recibir siempre `tPila *` mantiene las firmas iguales en las dos.
+</Pregunta>
+
+<Pregunta pregunta="Querés saber cuántos elementos tiene una pila. ¿Qué es válido?" opciones={['Recorrer los nodos con un while sobre ->sig', 'Leer el tope de la estática y dividir', 'Sacar todo contando, y volver a ponerlo usando una pila auxiliar']} correcta={2}>
+  Fuera de las siete primitivas no se puede hacer nada con la pila. Recorrerla o mirar su representación rompe la abstracción, y además no funcionaría al cambiar de implementación.
+</Pregunta>
