@@ -3,7 +3,327 @@ numero: 3
 titulo: Cola como TDA
 corto: Cola
 semanas: "4 y 5"
-resumen: FIFO, cola estática circular en vector, cola dinámica y cola sobre lista circular.
-borrador: true
-secciones: []
+resumen: FIFO, las siete primitivas, cola estática en vector circular, cola dinámica y cola sobre lista circular.
+secciones:
+  - { id: fifo, titulo: Qué es una cola (FIFO) }
+  - { id: primitivas, titulo: Las siete primitivas }
+  - { id: visualizador, titulo: Verla funcionar }
+  - { id: estatica, titulo: Implementación estática (vector circular) }
+  - { id: dinamica, titulo: Implementación dinámica }
+  - { id: circular, titulo: Cola en lista circular }
+  - { id: pila-vs-cola, titulo: Pila vs. cola }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
 ---
+import VisualizadorCola from '../../components/VisualizadorCola.astro';
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo de la unidad (guía 2026): comprender el concepto, funcionamiento y usos de un TDA Cola, y sus diferentes implementaciones.</p>
+
+<h2 id="fifo">Qué es una cola (FIFO)</h2>
+
+Una cola es un TDA en el que **el primero que entra es el primero que sale** (*FIFO, First In, First Out*), como la fila de un cajero. Se pone siempre al final y se saca siempre del principio.
+
+El apunte de la cátedra lo cuenta paso a paso: el primer dato que se pone queda como el 1ro; los siguientes se van poniendo detrás (2do, 3ro, 4to…). Cuando se empieza a sacar, se recupera la información del 1ro y se elimina, y el que queda primero es el que se había puesto después (el 2do). Así hasta que la cola queda vacía.
+
+Las reglas son las mismas que con la pila: **solo** se usan las siete primitivas. No se recorre la cola, no se cuentan sus elementos mirando por dentro y no se saca de otro lugar que no sea el principio.
+
+<h2 id="primitivas">Las siete primitivas</h2>
+
+Las firmas son las mismas en la implementación estática y en la dinámica (y en la de lista circular).
+
+| Primitiva | Qué hace | ¿Puede fallar? |
+|---|---|---|
+| `void crearCola(tCola *p)` | Deja la cola vacía. Va antes de cualquier otra. | No |
+| `int colaLlena(const tCola *p, unsigned cantBytes)` | Indica si **no** entra un dato de `cantBytes` bytes. | No |
+| `int ponerEnCola(tCola *p, const void *d, unsigned cantBytes)` | Copia el dato al final de la cola. | Sí: devuelve 0 si no hay lugar |
+| `int verPrimeroCola(const tCola *p, void *d, unsigned cantBytes)` | Copia el dato del primero sin sacarlo. | Sí: devuelve 0 si está vacía |
+| `int colaVacia(const tCola *p)` | Indica si no hay elementos. | No |
+| `int sacarDeCola(tCola *p, void *d, unsigned cantBytes)` | Copia el dato del primero y lo elimina. | Sí: devuelve 0 si está vacía |
+| `void vaciarCola(tCola *p)` | Elimina todo y deja la cola lista para volver a usarse. | No |
+
+Como en la pila, el dato viaja como `void *` con su tamaño en bytes, y al copiar hacia afuera se usa `minimo(cantBytes, tamInfo)`.
+
+<h2 id="visualizador">Verla funcionar</h2>
+
+Arriba, la cinta muestra qué hace cada primitiva. Abajo, el mismo movimiento en el vector de la cola estática: fijate qué pasa con `pri` y `ult` cuando llegan al final del vector.
+
+<VisualizadorCola />
+
+<h2 id="estatica">Implementación estática (vector circular)</h2>
+
+La cola estática usa un vector de bytes y **dos** índices: `pri` (de donde se saca) y `ult` (donde se pone). Además lleva `tamDisp`, los bytes que quedan libres.
+
+```c
+#define TAM_COLA    300
+
+typedef struct
+{
+    char        cola[TAM_COLA];
+    unsigned    pri,
+                ult,
+                tamDisp;
+} tCola;
+```
+
+Los dos índices avanzan en el mismo sentido. Si fuera un vector común, después de poner y sacar varias veces los datos quedarían corridos hacia el final y el principio quedaría desperdiciado. Por eso el vector se usa en forma **circular**: cuando algo no entra antes del final, se copia un trozo hasta el final y el resto desde el principio (dos `memcpy`).
+
+- `colaVacia`: `tamDisp == TAM_COLA`. Con `pri == ult` no alcanza, porque eso pasa tanto vacía como llena.
+- `colaLlena`: `tamDisp < cantBytes + sizeof(unsigned)`.
+- En el apunte, `crearCola` arranca con `pri = ult = TAM_COLA - 70`. No es obligatorio, pero hace que las pruebas pasen enseguida por la vuelta del vector.
+
+```c
+int ponerEnCola(tCola *p, const void *d, unsigned cantBytes)
+{
+    unsigned    ini,
+                fin;
+
+    if(p->tamDisp < sizeof(unsigned) + cantBytes)
+    {
+        return 0;
+    }
+    p->tamDisp -= sizeof(unsigned) + cantBytes;
+    if((ini = minimo(sizeof(cantBytes), TAM_COLA - p->ult)) != 0)
+    {
+        memcpy(p->cola + p->ult, &cantBytes, ini);
+    }
+    if((fin = sizeof(cantBytes) - ini) != 0)
+    {
+        memcpy(p->cola, ((char *)&cantBytes) + ini, fin);
+    }
+    p->ult = fin ? fin : p->ult + ini;
+    if((ini = minimo(cantBytes, TAM_COLA - p->ult)) != 0)
+    {
+        memcpy(p->cola + p->ult, d, ini);
+    }
+    if((fin = cantBytes - ini) != 0)
+    {
+        memcpy(p->cola, ((char *)d) + ini, fin);
+    }
+    p->ult = fin ? fin : p->ult + ini;
+    return 1;
+}```
+
+```c
+int sacarDeCola(tCola *p, void *d, unsigned cantBytes)
+{
+    unsigned    tamInfo,
+                aCopiar,
+                ini,
+                fin;
+
+    if(p->tamDisp == TAM_COLA)
+    {
+        return 0;
+    }
+    if((ini = minimo(sizeof(unsigned), TAM_COLA - p->pri)) != 0)
+    {
+        memcpy(&tamInfo, p->cola + p->pri, ini);
+    }
+    if((fin = sizeof(unsigned) - ini) != 0)
+    {
+        memcpy(((char *)&tamInfo) + ini, p->cola, fin);
+    }
+    p->pri = fin ? fin : p->pri + ini;
+    p->tamDisp += sizeof(unsigned) + tamInfo;
+    aCopiar = minimo(tamInfo, cantBytes);
+    if((ini = minimo(aCopiar, TAM_COLA - p->pri)) != 0)
+    {
+        memcpy(d, p->cola + p->pri, ini);
+    }
+    if((fin = aCopiar - ini) != 0)
+    {
+        memcpy(((char *)d) + ini, p->cola, fin);
+    }
+    /* pri avanza el tamaño guardado completo, aunque se haya copiado menos */
+    p->pri = (p->pri + tamInfo) % TAM_COLA;
+    return 1;
+}```
+
+Ojo con un detalle de `sacarDeCola`: `pri` tiene que avanzar **todo lo que ocupaba el dato guardado** (`tamInfo` leído del vector), aunque el destino sea más chico y se copie menos. Si avanza solo lo copiado, la cola queda desfasada y el próximo tamaño que lee es basura.
+
+<h2 id="dinamica">Implementación dinámica</h2>
+
+Cada elemento es un nodo con la información, su tamaño y un puntero al siguiente. La cola guarda dos punteros: al primero (por donde sale) y al último (por donde entra).
+
+```c
+typedef struct sNodo
+{
+    void            *info;
+    unsigned        tamInfo;
+    struct sNodo    *sig;
+} tNodo;
+
+typedef struct
+{
+    tNodo   *pri,
+            *ult;
+} tCola;
+```
+
+```c
+int ponerEnCola(tCola *p, const void *d, unsigned cantBytes)
+{
+    tNodo   *nue = (tNodo *)malloc(sizeof(tNodo));
+
+    if(nue == NULL || (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return 0;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    nue->sig = NULL;
+    if(p->ult)
+    {
+        p->ult->sig = nue;
+    }
+    else
+    {
+        p->pri = nue;
+    }
+    p->ult = nue;
+    return 1;
+}```
+
+```c
+int sacarDeCola(tCola *p, void *d, unsigned cantBytes)
+{
+    tNodo   *aux = p->pri;
+
+    if(aux == NULL)
+    {
+        return 0;
+    }
+    p->pri = aux->sig;
+    memcpy(d, aux->info, minimo(aux->tamInfo, cantBytes));
+    free(aux->info);
+    free(aux);
+    if(p->pri == NULL)
+    {
+        p->ult = NULL;
+    }
+    return 1;
+}```
+
+Con los dos punteros, poner y sacar nunca recorren la cola. Hay dos casos especiales que no hay que olvidar: al poner en una cola vacía, el nuevo nodo es también el primero; y al sacar el único elemento, `ult` tiene que volver a `NULL`.
+
+<h2 id="circular">Cola en lista circular</h2>
+
+Es otra implementación dinámica, con las mismas siete primitivas. El apunte la explica así: cada elemento nuevo tiene, además de la información, un indicador de dónde está el siguiente; **el siguiente del último apunta al primero**. Al sacar, se recupera el primero, se lo elimina y el último pasa a apuntar al nuevo primero.
+
+La ventaja es que alcanza con **un solo puntero**, al último: el primero es siempre `(*p)->sig`.
+
+```c
+typedef tNodo *tCola;     /* apunta al último; el primero es (*p)->sig */
+
+int ponerEnCola(tCola *p, const void *d, unsigned cantBytes)
+{
+    tNodo   *nue = (tNodo *)malloc(sizeof(tNodo));
+
+    if(nue == NULL || (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return 0;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    if(*p == NULL)
+    {
+        nue->sig = nue;               /* un solo nodo: se apunta a sí mismo */
+    }
+    else
+    {
+        nue->sig = (*p)->sig;         /* el nuevo apunta al primero */
+        (*p)->sig = nue;              /* el que era último apunta al nuevo */
+    }
+    *p = nue;                         /* el nuevo es el último */
+    return 1;
+}
+
+int sacarDeCola(tCola *p, void *d, unsigned cantBytes)
+{
+    tNodo   *pri;
+
+    if(*p == NULL)
+    {
+        return 0;
+    }
+    pri = (*p)->sig;
+    memcpy(d, pri->info, minimo(cantBytes, pri->tamInfo));
+    if(pri == *p)
+    {
+        *p = NULL;                    /* era el único */
+    }
+    else
+    {
+        (*p)->sig = pri->sig;         /* el último apunta al nuevo primero */
+    }
+    free(pri->info);
+    free(pri);
+    return 1;
+}
+```
+
+Compará con la pila circular de la Unidad 2: allí `*p` apunta al primero que se puso y el tope es `(*p)->sig`; acá `*p` apunta al último y el que sale es `(*p)->sig`. Misma estructura, distinta disciplina.
+
+<h2 id="pila-vs-cola">Pila vs. cola</h2>
+
+| | Pila | Cola |
+|---|---|---|
+| Disciplina | LIFO: sale el último que entró | FIFO: sale el primero que entró |
+| Ver sin sacar | `verTope` | `verPrimeroCola` |
+| Estática | un índice (`tope`), crece hacia el principio | dos índices (`pri`, `ult`) y vector circular |
+| Dinámica | un puntero al tope | punteros al primero y al último |
+| Lista circular | `*p` al primero puesto, el tope es `(*p)->sig` | `*p` al último, el primero es `(*p)->sig` |
+| Para volcar a un archivo y recargar igual | hace falta una pila auxiliar | no hace falta: sale en el mismo orden |
+| Uso típico | invertir, deshacer, sumar dígitos | filas de espera, simulaciones, mantener el orden |
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Detectar la cola vacía con pri == ult"
+  mal={`int colaVacia(const tCola *p)\n{\n    return p->pri == p->ult;\n}`}
+  bien={`int colaVacia(const tCola *p)\n{\n    return p->tamDisp == TAM_COLA;\n}`}>
+  En el vector circular, `pri == ult` pasa tanto con la cola vacía como con la cola llena justa. `tamDisp` distingue los dos casos.
+</Comparacion>
+
+<Comparacion
+  titulo="Olvidar ult al sacar el último"
+  mal={`p->pri = aux->sig;\nfree(aux->info);\nfree(aux);`}
+  bien={`p->pri = aux->sig;\nfree(aux->info);\nfree(aux);\nif(p->pri == NULL)\n{\n    p->ult = NULL;\n}`}>
+  Si `ult` sigue apuntando al nodo liberado, el próximo `ponerEnCola` escribe `p->ult->sig` en memoria que ya no es tuya.
+</Comparacion>
+
+<Comparacion
+  titulo="Avanzar pri solo lo que se copió"
+  mal={`tamInfo = minimo(tamInfo, cantBytes);\n/* copia... */\np->pri += tamInfo;`}
+  bien={`aCopiar = minimo(tamInfo, cantBytes);\n/* copia aCopiar bytes... */\np->pri = (p->pri + tamInfo) % TAM_COLA;`}>
+  Lo que se saca de la cola es el dato entero, aunque el destino sea más chico. Si `pri` avanza menos, el siguiente «tamaño» que se lee es un pedazo del dato anterior.
+</Comparacion>
+
+<Comparacion
+  titulo="Contar elementos recorriendo los nodos"
+  mal={`tNodo *act = cola.pri;\nwhile(act)\n{\n    cant++;\n    act = act->sig;\n}`}
+  bien={`/* llevar un contador propio */\nif(ponerEnCola(&cola, &cli, sizeof(cli)))\n{\n    enEspera++;\n}`}>
+  Mirar los nodos rompe la abstracción y no funciona con la estática. Si el programa necesita la cantidad, la lleva él (como en la simulación del ejercicio 3.5).
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="Se pone 4, 8 y 15 en una cola vacía. ¿Qué devuelve el primer sacarDeCola?" opciones={['15', '4', '8']} correcta={1}>
+  FIFO: sale el primero que entró, el 4. Con una pila habría salido el 15.
+</Pregunta>
+
+<Pregunta pregunta="En la cola estática, ¿para qué sirve tamDisp?" opciones={['Para saber cuántos elementos hay', 'Para distinguir vacía de llena y saber si entra un dato', 'Para recorrer la cola']} correcta={1}>
+  Con `pri` y `ult` solos no se puede distinguir vacía de llena. `tamDisp` lleva los bytes libres: vacía es `tamDisp == TAM_COLA`, y entra un dato si `tamDisp >= cantBytes + sizeof(unsigned)`.
+</Pregunta>
+
+<Pregunta pregunta="En la cola sobre lista circular, *p apunta al último. ¿Dónde está el primero?" opciones={['En (*p)->sig', 'Hay que recorrer hasta encontrarlo', 'En otro puntero de tCola']} correcta={0}>
+  El siguiente del último es el primero. Por eso un solo puntero alcanza para poner (después del último) y sacar (el siguiente del último).
+</Pregunta>
+
+<Pregunta pregunta="Volcás una cola a un archivo y en la próxima ejecución la recargás. ¿Hace falta una cola auxiliar?" opciones={['Sí, como con la pila', 'No: la cola sale en el mismo orden en que entró', 'Solo en la estática']} correcta={1}>
+  Con la pila hacía falta una auxiliar para no invertir el archivo. La cola conserva el orden.
+</Pregunta>

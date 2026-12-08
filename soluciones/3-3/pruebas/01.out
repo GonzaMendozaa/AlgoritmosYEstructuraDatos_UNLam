@@ -1,0 +1,55 @@
+Se cargaron 0 productos desde "datos".
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+codigo|descripcion|proveedor|dd/mm/aaaa|dd/mm/aaaa|cantidad|precioCompra|precioVenta
+Producto encolado.
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+codigo|descripcion|proveedor|dd/mm/aaaa|dd/mm/aaaa|cantidad|precioCompra|precioVenta
+Producto encolado.
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+codigo|descripcion|proveedor|dd/mm/aaaa|dd/mm/aaaa|cantidad|precioCompra|precioVenta
+Producto encolado.
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+TOR0001 Tornillo 3/4    Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+Se saco:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+TOR0001 Tornillo 3/4    Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+
+1 - Cargar producto
+2 - Ver primero
+3 - Sacar de la cola
+0 - Salir
+Opcion: 
+Se guardaron 2 productos en "datos".

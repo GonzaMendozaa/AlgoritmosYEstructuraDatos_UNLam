@@ -1,0 +1,189 @@
+---
+// Visualizador de la cola: la figura isométrica (qué hace) y el vector circular
+// de la implementación estática (cómo queda la memoria).
+import '../lib/iso/iso.css';
+---
+<section class="viz-cola caja" aria-label="Visualizador de cola">
+  <div class="controles">
+    <label>valor <input type="number" class="valor" value="7" min="-999" max="999" /></label>
+    <button class="boton primario" data-op="ponerEnCola">ponerEnCola</button>
+    <button class="boton" data-op="sacarDeCola">sacarDeCola</button>
+    <button class="boton" data-op="verPrimeroCola">verPrimeroCola</button>
+    <button class="boton" data-op="colaVacia">colaVacia</button>
+    <button class="boton" data-op="colaLlena">colaLlena</button>
+    <button class="boton" data-op="vaciarCola">vaciarCola</button>
+  </div>
+  <div class="conceptual">
+    <h3>Qué hace <span class="suave chico">la operación, sin detalles de memoria</span></h3>
+    <div class="vista-conceptual iso" data-theme="light"></div>
+  </div>
+  <div class="memoria">
+    <h3>Cómo queda el vector circular <span class="suave chico">cola estática con TAM_COLA 48: cada int ocupa 8 bytes (su tamaño + el dato)</span></h3>
+    <div class="vector" aria-live="polite"></div>
+    <p class="estado chico"></p>
+  </div>
+  <div class="registro chico"><b>Llamadas:</b> <span class="llamadas suave">crearCola(&cola);</span></div>
+</section>
+
+<script>
+  import { crearFiguraCola, CAPACIDAD } from '../visualizadores/cola/figura';
+
+  const TAM_COLA = 48;
+  const CELDA = 4;
+  const ELEMENTO = 8;
+  const INICIO = TAM_COLA - 16;   // como el apunte: arranca cerca del final para ver la vuelta
+
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('.viz-cola').forEach((raiz) => {
+    const vista = crearFiguraCola(raiz.querySelector<HTMLElement>('.vista-conceptual')!, reducido);
+    const vector = raiz.querySelector<HTMLElement>('.vector')!;
+    const estado = raiz.querySelector<HTMLElement>('.estado')!;
+    const llamadas = raiz.querySelector<HTMLElement>('.llamadas')!;
+    const inputValor = raiz.querySelector<HTMLInputElement>('.valor')!;
+    const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-op]')];
+
+    // Modelo del vector: cada celda de 4 bytes guarda un tamaño, un dato o nada.
+    const celdas: ({ tipo: 'tam' | 'dato'; valor: number } | null)[] = Array(TAM_COLA / CELDA).fill(null);
+    let pri = INICIO;
+    let ult = INICIO;
+    let tamDisp = TAM_COLA;
+    let animando = false;
+
+    function pintar(resaltar: number[] = []) {
+      vector.innerHTML = celdas.map((c, i) => {
+        const byte = i * CELDA;
+        const marcas = [byte === pri ? '<span class="m pri">pri</span>' : '', byte === ult ? '<span class="m ult">ult</span>' : ''].join('');
+        const cont = c ? (c.tipo === 'tam' ? `<span class="t">tam</span>${c.valor}` : String(c.valor)) : '';
+        const clase = ['celda', c ? c.tipo : 'libre', resaltar.includes(i) ? 'nueva' : ''].join(' ');
+        return `<div class="${clase}"><span class="b">${byte}</span><span class="v">${cont}</span>${marcas}</div>`;
+      }).join('');
+      estado.textContent = `pri = ${pri} · ult = ${ult} · tamDisp = ${tamDisp} bytes libres`
+        + (tamDisp === TAM_COLA ? ' (vacía: tamDisp == TAM_COLA)' : '')
+        + (tamDisp < ELEMENTO ? ' (llena para un int: tamDisp < sizeof(unsigned) + sizeof(int))' : '');
+    }
+
+    const avanzar = (pos: number) => (pos + CELDA) % TAM_COLA;
+
+    function poner(valor: number): boolean {
+      if (tamDisp < ELEMENTO) return false;
+      const a = ult / CELDA;
+      celdas[a] = { tipo: 'tam', valor: 4 };
+      ult = avanzar(ult);
+      const b = ult / CELDA;
+      celdas[b] = { tipo: 'dato', valor };
+      ult = avanzar(ult);
+      tamDisp -= ELEMENTO;
+      pintar([a, b]);
+      return true;
+    }
+
+    function primero(): number | undefined {
+      if (tamDisp === TAM_COLA) return undefined;
+      return celdas[avanzar(pri) / CELDA]!.valor;
+    }
+
+    function sacar(): number | undefined {
+      const v = primero();
+      if (v === undefined) return undefined;
+      celdas[pri / CELDA] = null;
+      pri = avanzar(pri);
+      celdas[pri / CELDA] = null;
+      pri = avanzar(pri);
+      tamDisp += ELEMENTO;
+      pintar();
+      return v;
+    }
+
+    function registrar(texto: string) {
+      llamadas.textContent = `${llamadas.textContent}  ·  ${texto}`.split('  ·  ').slice(-4).join('  ·  ');
+    }
+
+    async function ejecutar(op: string) {
+      if (animando) return;
+      animando = true;
+      botones.forEach((b) => { b.disabled = true; });
+      const valor = Number(inputValor.value) || 0;
+      try {
+        switch (op) {
+          case 'ponerEnCola': {
+            const ok = poner(valor);
+            registrar(`ponerEnCola(&cola, &valor /* ${valor} */, sizeof(int)) → ${ok ? 1 : 0}`);
+            await vista.poner(valor, ok);
+            if (ok) inputValor.value = String(Math.floor(Math.random() * 90) + 10);
+            break;
+          }
+          case 'sacarDeCola': {
+            const v = sacar();
+            registrar(`sacarDeCola(&cola, &d, sizeof(int)) → ${v === undefined ? 0 : 1}${v === undefined ? '' : ` · d = ${v}`}`);
+            await vista.sacar(v);
+            break;
+          }
+          case 'verPrimeroCola': {
+            const v = primero();
+            registrar(`verPrimeroCola(&cola, &d, sizeof(int)) → ${v === undefined ? 0 : 1}${v === undefined ? '' : ` · d = ${v}`}`);
+            await vista.verPrimero(v);
+            break;
+          }
+          case 'colaVacia': {
+            const r = tamDisp === TAM_COLA ? 1 : 0;
+            registrar(`colaVacia(&cola) → ${r}`);
+            await vista.consultar(`colaVacia devuelve ${r}: ${r ? 'no hay elementos' : 'hay al menos un elemento'}.`, r === 1);
+            break;
+          }
+          case 'colaLlena': {
+            const r = tamDisp < ELEMENTO ? 1 : 0;
+            registrar(`colaLlena(&cola, sizeof(int)) → ${r}`);
+            await vista.consultar(`colaLlena devuelve ${r}: ${r ? 'no entra otro int' : 'entra otro int'} (en la estática).`, r === 1);
+            break;
+          }
+          case 'vaciarCola': {
+            celdas.fill(null);
+            ult = pri;
+            tamDisp = TAM_COLA;
+            pintar();
+            registrar('vaciarCola(&cola)');
+            await vista.vaciar();
+            break;
+          }
+        }
+      } finally {
+        animando = false;
+        botones.forEach((b) => { b.disabled = false; });
+      }
+    }
+
+    botones.forEach((b) => b.addEventListener('click', () => ejecutar(b.dataset.op!)));
+    pintar();
+    void CAPACIDAD;
+  });
+</script>
+
+<style>
+  .viz-cola { padding: 0; overflow: hidden; margin: 1.2rem 0; }
+  .controles { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.9rem 1rem; border-bottom: 1px solid var(--borde); background: var(--superficie-2); }
+  .valor { width: 5rem; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); }
+  .controles .boton { font-family: var(--mono); font-size: 0.8rem; padding: 0.35rem 0.6rem; }
+  .controles .boton[disabled] { opacity: 0.5; }
+  .conceptual, .memoria { padding: 1rem; border-bottom: 1px solid var(--borde); }
+  .conceptual h3, .memoria h3 { margin: 0 0 0.6rem; }
+  .vista-conceptual :global(.iso-figure) { margin: 0; }
+  .vista-conceptual :global(.iso-plate) { padding: 44px 16px 40px; box-shadow: 0 0 0 1px var(--borde); }
+  .vista-conceptual :global(.iso-svg) { max-width: 760px; }
+  .vista-conceptual :global(.fig-mensaje) { min-height: 2.6em; margin: 0.7rem 0 0; font-size: 0.9rem; color: var(--texto); }
+  .vista-conceptual :global(.fig-mensaje[data-tipo="mal"]) { color: var(--error); }
+  @media (max-width: 560px) { .vista-conceptual :global(.iso-plate-corner[data-corner="hint"]) { display: none; } .vista-conceptual :global(.iso-plate) { padding: 40px 6px 36px; } }
+  .vector { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; padding: 1.4rem 0 1.6rem; }
+  .vector :global(.celda) { position: relative; height: 52px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--mono); font-size: 0.75rem; transition: background-color 200ms ease; }
+  .vector :global(.celda .b) { position: absolute; top: -1.2rem; font-size: 0.62rem; color: var(--texto-suave); }
+  .vector :global(.celda.tam) { background: var(--tinte-2); }
+  .vector :global(.celda.dato) { background: var(--tinte-3); font-weight: 700; }
+  .vector :global(.celda.nueva) { outline: 2px solid var(--senal); outline-offset: 1px; }
+  .vector :global(.celda .t) { font-size: 0.6rem; color: var(--texto-suave); }
+  .vector :global(.m) { position: absolute; bottom: -1.25rem; font-size: 0.62rem; font-weight: 700; }
+  .vector :global(.m.pri) { left: 2px; color: var(--senal); }
+  .vector :global(.m.ult) { right: 2px; color: var(--texto); }
+  .estado { margin: 0; font-family: var(--mono); color: var(--texto-suave); }
+  .registro { padding: 0.7rem 1rem; font-family: var(--mono); overflow-x: auto; white-space: nowrap; }
+  @media (max-width: 640px) { .vector { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 1.8rem; } }
+</style>

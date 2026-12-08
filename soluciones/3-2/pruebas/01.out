@@ -1,0 +1,30 @@
+== Cola vacia recien creada ==
+colaVacia: 1
+
+== ponerEnCola (mientras no este llena) ==
+Codigo  Descripcion    
+TOR-001 Tornillo 3/4   
+CLA-010 Clavo 2 pulg   
+MAR-003 Martillo 1 kg  
+DES-020 Destornillador 
+PIN-007 Pinza          
+Se encolaron 5 productos.
+
+== verPrimeroCola ==
+TOR-001 Tornillo 3/4   
+
+== sacarDeCola (3 productos): salen en el mismo orden en que entraron ==
+TOR-001 Tornillo 3/4   
+CLA-010 Clavo 2 pulg   
+MAR-003 Martillo 1 kg  
+
+== verPrimeroCola ==
+DES-020 Destornillador 
+
+== vaciarCola ==
+vaciarCola funciona: la cola quedo vacia.
+
+== La misma cola con datos de distinto tamano ==
+"primera linea"
+"segunda"
+"la tercera es mas larga"
