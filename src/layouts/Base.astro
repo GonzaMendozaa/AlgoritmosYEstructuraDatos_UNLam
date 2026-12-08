@@ -40,7 +40,13 @@ const nav = [
           <a href={n.href} aria-current={seccion === n.id ? 'page' : undefined}><span class="num">{String(i + 1).padStart(2, '0')}</span>{n.texto}</a>
         ))}
       </nav>
-      <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">Oscuro</button>
+      <button class="tema" type="button" role="switch" aria-checked="false" aria-label="Tema oscuro">
+        <span class="tema-pista" aria-hidden="true">
+          <svg class="tema-icono sol" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3" /></svg>
+          <svg class="tema-icono luna" viewBox="0 0 16 16"><path d="M12.5 10.2A5.2 5.2 0 0 1 5.8 3.5a5.2 5.2 0 1 0 6.7 6.7Z" /></svg>
+          <span class="tema-perilla"></span>
+        </span>
+      </button>
     </header>
     <main id="contenido" class:list={['principal', { completo: ancho === 'completo' }]}>
       <slot />
@@ -53,7 +59,7 @@ const nav = [
     )}
     <script>
       const boton = document.querySelector<HTMLButtonElement>('.tema')!;
-      const pintar = () => { boton.textContent = document.documentElement.dataset.tema === 'oscuro' ? 'Claro' : 'Oscuro'; };
+      const pintar = () => { boton.setAttribute('aria-checked', String(document.documentElement.dataset.tema === 'oscuro')); };
       pintar();
       boton.addEventListener('click', () => {
         const oscuro = document.documentElement.dataset.tema !== 'oscuro';

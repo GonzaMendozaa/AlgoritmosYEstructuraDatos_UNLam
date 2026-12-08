@@ -80,11 +80,18 @@ html[data-tema='oscuro'] .iso {
   --anatomy-hi:#e4e2dc;--anatomy-mid:#76736c;--anatomy-lo:#45423e;--anatomy-faint:#2d2a28;--anatomy-lit:#f06730;
   --anatomy-halo:#000;--anatomy-halo-opacity:.9;--anatomy-dot:#f2f1ec;
 }
-.tema { margin-left: auto; background: none; border: 1px solid var(--borde); color: var(--texto-suave); border-radius: var(--radio);
-  font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.3rem 0.6rem; cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease; white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) { .tema:hover { color: var(--texto); border-color: var(--borde-fuerte); } }
-html[data-tema='oscuro'] .tema { font-family: var(--display); }
+.tema { margin-left: auto; background: none; border: 0; padding: 4px; cursor: pointer; border-radius: 99px; flex: none; }
+.tema-pista { position: relative; display: block; width: 54px; height: 28px; border-radius: 99px; background: var(--tinte-1);
+  box-shadow: inset 0 0 0 1px var(--borde); transition: background-color 250ms ease; }
+.tema-icono { position: absolute; top: 7px; width: 14px; height: 14px; fill: none; stroke: var(--texto-suave); stroke-width: 1.4; stroke-linecap: round; }
+.tema-icono.sol { left: 7px; }
+.tema-icono.luna { right: 7px; }
+.tema-perilla { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--superficie);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0 0 1px var(--borde); transition: transform 320ms cubic-bezier(0.77, 0, 0.175, 1); }
+.tema[aria-checked='true'] .tema-perilla { transform: translateX(26px); background: var(--senal); box-shadow: 0 0 12px rgba(240,103,48,0.45); }
+.tema:active .tema-perilla { transform: scale(0.92); }
+.tema[aria-checked='true']:active .tema-perilla { transform: translateX(26px) scale(0.92); }
+
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -206,7 +213,7 @@ td { background: var(--superficie); }
   .barra nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; gap: 1rem; scrollbar-width: none; }
   .barra nav a { white-space: nowrap; }
   .barra { position: sticky; }
-  .tema { position: absolute; right: clamp(1rem, 3vw, 2.5rem); top: 0.55rem; }
+  .tema { position: absolute; right: clamp(0.6rem, 3vw, 2.5rem); top: 0.35rem; }
   table { display: block; overflow-x: auto; }
   .principal { padding-top: 1.5rem; }
 }
