@@ -4,6 +4,283 @@ titulo: Árbol, ABB e índices
 corto: Árbol
 semanas: "11 y 12"
 resumen: Árbol binario, ABB, recorridos, altura, AVL y balanceados, e índices (.idx) sobre ABB.
-borrador: true
-secciones: []
+secciones:
+  - { id: arbol, titulo: Qué es un árbol }
+  - { id: abb, titulo: Árbol binario de búsqueda }
+  - { id: tipo, titulo: El nodo y el tipo }
+  - { id: visualizador, titulo: Verlo funcionar }
+  - { id: insertar, titulo: "Insertar: iterativa y recursiva" }
+  - { id: recorridos, titulo: Los tres recorridos }
+  - { id: buscar-eliminar, titulo: Buscar y eliminar }
+  - { id: altura, titulo: "Altura, completo, balanceado y AVL" }
+  - { id: carga-balanceada, titulo: Cargar desde datos ordenados }
+  - { id: indices, titulo: Índices sobre un ABB }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
 ---
+import VisualizadorArbol from '../../components/VisualizadorArbol.astro';
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo de la unidad (guía 2026): comprender el concepto, funcionamiento y usos de un TDA Árbol.</p>
+
+<h2 id="arbol">Qué es un árbol</h2>
+
+Según el apunte de la cátedra, un árbol es una estructura donde hay **exactamente un solo camino** para llegar a cualquiera de sus nodos, y existe una **jerarquía** entre ellos. Tiene un único punto de entrada, la **raíz**: el único nodo que no tiene padre. Los nodos que derivan de un nodo son sus **hijos**, y cada hijo es a su vez **un árbol**. Los nodos con el mismo padre son **hermanos**, y los que no tienen hijos son **hojas**.
+
+En un **árbol binario** cada nodo tiene de 0 a 2 hijos, y está bien diferenciado cuál es el izquierdo y cuál el derecho. Los **niveles** cuentan los saltos desde la raíz (la raíz está en el nivel 0) y la **altura** es la cantidad de niveles.
+
+<h2 id="abb">Árbol binario de búsqueda</h2>
+
+Un árbol binario de búsqueda (ABB) cumple, **para todos sus nodos**, que lo de la izquierda es menor que el nodo y lo de la derecha es mayor. Por eso no admite claves duplicadas.
+
+Para buscar, se compara con la raíz y se sigue **solo** por la izquierda o **solo** por la derecha: la altura indica el máximo de comparaciones necesarias. Por eso los ABB son, como dice el apunte, las estructuras más usadas para **índices**: la búsqueda es la operación más optimizada.
+
+<h2 id="tipo">El nodo y el tipo</h2>
+
+Es el mismo nodo genérico de la lista, con dos enlaces en lugar de uno. El árbol es un puntero a la raíz; el árbol vacío es el que tiene ese puntero en `NULL`.
+
+```c
+typedef struct sNodoArbol
+{
+    void               *info;
+    unsigned            tamInfo;
+    struct sNodoArbol  *izq,
+                       *der;
+} tNodoArbol;
+typedef tNodoArbol *tArbolBinBusq;
+```
+
+La biblioteca de la cátedra (`arbol_bin_busq.h`) usa nombres como `crearArbolBinBusq`, `insertarArbolBinBusq`, `recorrerEnOrdenArbolBinBusq` y `alturaArbolBin`. Las soluciones de esta unidad la usan con las buenas prácticas del curso: llaves siempre, sin la macro con `typeof` (no es C estándar) y un código distinto para cada resultado (`SIN_MEM`, `TODO_BIEN`, `CLA_DUP`).
+
+<h2 id="visualizador">Verlo funcionar</h2>
+
+Arriba, el árbol como un tablero clasificador: la raíz está al fondo y cada nivel queda más adelante. Cada nodo ocupa la columna de su posición en orden, así que leído de izquierda a derecha el tablero ya está ordenado. Una ficha baja desde la raíz y en cada nodo dobla a la izquierda si es menor o a la derecha si es mayor. Abajo, lo que imprimiría `imprimirConForma`.
+
+<VisualizadorArbol />
+
+<h2 id="insertar">Insertar: iterativa y recursiva</h2>
+
+Al ser un ABB, la única inserción posible es **en orden**. Como explica el apunte, siempre se inserta sobre un **puntero vacío**: se baja hasta encontrar un `NULL` (a la izquierda si es menor, a la derecha si es mayor) y si se encuentra la misma clave se sale con `CLA_DUP`. Es la misma técnica de puntero a puntero de la lista.
+
+```c
+int insertarArbolBinBusq(tArbolBinBusq *p, const void *d, unsigned tam, tCmpArbol cmp)
+{
+    int     rc;
+
+    while(*p)
+    {
+        if((rc = cmp(d, (*p)->info)) < 0)
+        {
+            p = &(*p)->izq;
+        }
+        else if(rc > 0)
+        {
+            p = &(*p)->der;
+        }
+        else
+        {
+            return CLA_DUP;
+        }
+    }
+    if((*p = crearNodoArbol(d, tam)) == NULL)
+    {
+        return SIN_MEM;
+    }
+    return TODO_BIEN;
+}
+```
+
+La versión recursiva reemplaza el `while` por una llamada con `&(*p)->izq` o `&(*p)->der`. El apunte aclara que para la inserción la recursiva no es la más eficiente: la iterativa hace lo mismo sin apilar llamadas.
+
+<h2 id="recorridos">Los tres recorridos</h2>
+
+Como cada hijo es un árbol, recorrer con recursividad es lo más sencillo de programar. Los tres recorridos solo cambian **cuándo** se procesa la raíz:
+
+| Recorrido | Orden | Para qué sirve |
+|---|---|---|
+| En orden | izquierda, raíz, derecha | En un ABB muestra todo **ordenado**. |
+| Preorden | raíz, izquierda, derecha | Guardar el árbol y **reconstruirlo igual**: cada padre se inserta antes que sus hijos. |
+| Posorden | izquierda, derecha, raíz | Liberar el árbol: los hijos se liberan antes que el padre. |
+
+```c
+static void recorrerEnOrdenRec(const tArbolBinBusq *p, unsigned n, void *params, tAccionArbol accion)
+{
+    if(!*p)
+    {
+        return;
+    }
+    recorrerEnOrdenRec(&(*p)->izq, n + 1, params, accion);
+    accion((*p)->info, (*p)->tamInfo, n, params);
+    recorrerEnOrdenRec(&(*p)->der, n + 1, params, accion);
+}
+```
+
+La acción recibe el nivel `n` del nodo. Con eso, la cátedra dibuja el árbol "acostado" recorriendo en orden inverso (derecha, raíz, izquierda) y dejando una sangría proporcional al nivel:
+
+```c
+void imprimirConForma(void *info, unsigned tam, unsigned n, void *params)
+{
+    int     *i = (int *)info;
+
+    printf("%*s-%3d-\n", n * 3, "", *i);
+}
+```
+
+<h2 id="buscar-eliminar">Buscar y eliminar</h2>
+
+Buscar es bajar comparando, igual que al insertar, hasta encontrar la clave o un `NULL`. Si se encuentra, se copia la información en el destino sin desbordarlo (con el mínimo entre los dos tamaños).
+
+Para **eliminar** un nodo, el apunte lo trata como eliminar la raíz del subárbol que encabeza:
+
+- Si **no tiene hijos**, se libera y el puntero del padre queda en `NULL`.
+- Si **tiene hijos**, hay que reemplazarlo. Hay dos candidatos que mantienen el orden: el **mayor de los menores** (el de más a la derecha de la rama izquierda) o el **menor de los mayores** (el de más a la izquierda de la derecha). Se elige el de la **rama más alta**, para desbalancear lo menos posible.
+- La información del reemplazo sube al nodo y el nodo del reemplazo, que tiene a lo sumo un hijo, se desengancha dejando ese hijo en su lugar.
+
+```c
+remp = alturaArbolBin(&(*p)->izq) > alturaArbolBin(&(*p)->der) ?
+       mayorNodoArbolBinBusq(&(*p)->izq) :
+       menorNodoArbolBinBusq(&(*p)->der);
+elim = *remp;
+(*p)->info = elim->info;
+(*p)->tamInfo = elim->tamInfo;
+*remp = elim->izq ? elim->izq : elim->der;
+free(elim);
+```
+
+<h2 id="altura">Altura, completo, balanceado y AVL</h2>
+
+La altura de un árbol vacío es 0; si no, es 1 más la mayor de las alturas de sus dos ramas. Para que las búsquedas sean eficientes, el árbol tiene que estar lo más **balanceado** posible. El apunte distingue tres tipos:
+
+| Tipo | Condición | Ejemplo de altura 3 |
+|---|---|---|
+| Completo | Tiene exactamente los nodos de su altura: cantidad = 2<sup>h</sup> − 1. | 7 nodos |
+| Balanceado | Completo hasta el nivel anterior al último (h − 2). | de 4 a 7 nodos, con los niveles 0 y 1 llenos |
+| AVL | En **todos** los nodos, las alturas de las ramas izquierda y derecha difieren como mucho en 1. | Más fácil de mantener que el balanceado |
+
+Todo árbol completo es balanceado, y todo balanceado es AVL. Las tres funciones de la cátedra se apoyan en una sola idea recursiva, "¿hay nodo en todas las posiciones hasta el nivel n?":
+
+```c
+static int esCompletoHastaNivelArbolBin(const tArbolBinBusq *p, int n)
+{
+    if(!*p)
+    {
+        return n < 0;
+    }
+    if(n == 0)
+    {
+        return 1;
+    }
+    return esCompletoHastaNivelArbolBin(&(*p)->izq, n - 1) &&
+           esCompletoHastaNivelArbolBin(&(*p)->der, n - 1);
+}
+```
+
+`esCompleto` la llama con `h - 1` y `esBalanceado` con `h - 2`.
+
+<h2 id="carga-balanceada">Cargar desde datos ordenados</h2>
+
+Si un conjunto ordenado se inserta en orden, cada dato es mayor que todos los anteriores y va siempre a la derecha: el árbol **se degenera en una lista** y se pierde la ventaja de la búsqueda. La solución del apunte es acceder primero al **elemento del medio**, que será la raíz, y repetir lo mismo con la mitad izquierda y la mitad derecha.
+
+```c
+static int cargarRangoRec(FILE *pf, tArbolBinBusq *p, long inicio, long fin)
+{
+    long        medio = (inicio + fin) / 2;
+    tPersona    per;
+    int         rc;
+
+    if(inicio > fin)
+    {
+        return BAL_OK;
+    }
+    fseek(pf, medio * (long)sizeof(tPersona), SEEK_SET);
+    if(fread(&per, sizeof(per), 1, pf) != 1)
+    {
+        return BAL_ERR_ARCHIVO;
+    }
+    rc = insertarArbolBinBusq(p, &per, sizeof(per), compararDni);
+    if(rc != TODO_BIEN)
+    {
+        return rc == SIN_MEM ? BAL_ERR_MEMORIA : BAL_ERR_DESORDEN;
+    }
+    if((rc = cargarRangoRec(pf, p, inicio, medio - 1)) != BAL_OK)
+    {
+        return rc;
+    }
+    return cargarRangoRec(pf, p, medio + 1, fin);
+}
+```
+
+La condición de corte es que el rango quede vacío. La cantidad de registros se obtiene con `fseek` al final y `ftell` dividido el tamaño de un registro, en una función envoltura que además controla los bordes (archivo `NULL`, árbol no vacío, archivo vacío). Es el ejercicio 6.6: con 10 personas, la carga balanceada da altura 4 y la secuencial, altura 10.
+
+<h2 id="indices">Índices sobre un ABB</h2>
+
+El apunte de índices lo define como una estructura adicional que asocia **claves con posiciones** de los registros, para encontrarlos sin recorrer el archivo. Como el acceso a disco es varios órdenes de magnitud más lento que el acceso a memoria, se busca en memoria y se va al disco una sola vez.
+
+Se trabaja en tres fases:
+
+1. **Crear** el archivo de datos.
+2. **Indexar:** recorrer el archivo y cargar en el árbol los pares (clave, número de registro).
+3. **Usar** el índice: buscar la clave en el árbol y, con el número de registro, `fseek` y `fread` en el archivo.
+
+```c
+typedef struct
+{
+    long        dni;
+    unsigned    nroReg;
+} tIndice;
+```
+
+Si el archivo está **desordenado**, el índice se carga insertando en el orden del archivo y puede quedar desbalanceado. Si se guarda en un archivo `.idx` recorriéndolo **en orden**, el `.idx` queda ordenado por clave, y al recargarlo con la técnica del elemento del medio el árbol queda balanceado (ejercicio 6.7). Con el índice, recorrer el árbol en orden también permite generar una copia del archivo **ordenada por la clave** sin ordenar el archivo (ejercicio 6.2).
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Avanzar con el puntero equivocado al insertar"
+  mal={`while(*p)\n{\n    *p = (*p)->izq;\n}`}
+  bien={`while(*p)\n{\n    p = &(*p)->izq;\n}`}>
+  Igual que en la lista: `*p = ...` **modifica el árbol** y pierde nodos. Lo que baja es `p`, el puntero al enlace.
+</Comparacion>
+
+<Comparacion
+  titulo="Liberar en preorden"
+  mal={`free((*p)->info);\nfree(*p);\nvaciarArbolBin(&(*p)->izq);\nvaciarArbolBin(&(*p)->der);`}
+  bien={`vaciarArbolBin(&(*p)->izq);\nvaciarArbolBin(&(*p)->der);\nfree((*p)->info);\nfree(*p);\n*p = NULL;`}>
+  Después de liberar el nodo ya no se pueden leer sus campos `izq` y `der`. Se libera en **posorden**: primero los hijos.
+</Comparacion>
+
+<Comparacion
+  titulo="Cargar un archivo ordenado insertando en orden"
+  mal={`while(fread(&per, sizeof(per), 1, pf) == 1)\n{\n    insertarArbolBinBusq(&arbol, &per, sizeof(per), cmp);\n}`}
+  bien={`cargarArchivoBinOrdenadoAbiertoArbolBinBusq(&arbol, pf, sizeof(tPersona));`}>
+  Con datos ordenados, cada nuevo va a la derecha del anterior y el árbol queda como una lista: altura igual a la cantidad de nodos. Hay que empezar por el del medio.
+</Comparacion>
+
+<Comparacion
+  titulo="Mostrar el árbol en preorden esperando verlo ordenado"
+  mal={`recorrerPreOrdenArbolBinBusq(&arbol, NULL, mostrar);`}
+  bien={`recorrerEnOrdenArbolBinBusq(&arbol, NULL, mostrar);`}>
+  Solo el recorrido **en orden** muestra un ABB ordenado. El preorden sirve para guardarlo y reconstruirlo con la misma forma.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="Se insertan 50, 25, 75, 10 y 30 en un ABB vacío. ¿Qué muestra el recorrido en preorden?" opciones={['10 25 30 50 75', '50 25 10 30 75', '10 30 25 75 50']} correcta={1}>
+Preorden es raíz, izquierda, derecha: 50, después la rama del 25 (25, 10, 30) y por último 75. En orden daría 10 25 30 50 75 y en posorden 10 30 25 75 50.
+</Pregunta>
+
+<Pregunta pregunta="¿Cuál es la máxima cantidad de comparaciones para buscar en un ABB de altura 4?" opciones={['4', '15', 'Depende de la cantidad de nodos']} correcta={0}>
+En cada nivel se compara una sola vez y se baja: como mucho, tantas comparaciones como niveles.
+</Pregunta>
+
+<Pregunta pregunta="Al eliminar un nodo con dos hijos cuya rama izquierda es más alta, ¿quién lo reemplaza?" opciones={['El hijo izquierdo', 'El mayor de la rama izquierda', 'El menor de la rama derecha']} correcta={1}>
+El mayor de los menores mantiene el orden y, al salir de la rama más alta, reduce el desbalanceo.
+</Pregunta>
+
+<Pregunta pregunta="Un árbol tiene altura 3 y 6 nodos, con los niveles 0 y 1 llenos. ¿De qué tipo es?" opciones={['Completo', 'Balanceado (y por lo tanto AVL)', 'Ninguno']} correcta={1}>
+No es completo (necesitaría 7 nodos), pero está completo hasta el nivel h − 2 = 1: es balanceado, y todo balanceado es AVL.
+</Pregunta>
+
+<Pregunta pregunta="En un índice sobre ABB, ¿qué guarda cada nodo?" opciones={['El registro completo', 'La clave y el número de registro en el archivo', 'Solo el número de registro']} correcta={1}>
+Con la clave se busca en memoria; con el número de registro se va directo al archivo con fseek.
+</Pregunta>

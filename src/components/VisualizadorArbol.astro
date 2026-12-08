@@ -1,0 +1,306 @@
+---
+// Visualizador del árbol binario de búsqueda: la figura isométrica (qué hace cada primitiva)
+// y la salida de imprimirConForma de la cátedra (el árbol "acostado", raíz a la izquierda).
+import '../lib/iso/iso.css';
+---
+<section class="viz-arbol caja" aria-label="Visualizador de árbol binario de búsqueda">
+  <div class="controles">
+    <label>valor <input type="number" class="valor" value="50" min="-99" max="999" /></label>
+    <span class="grupo">
+      <button class="boton primario" data-op="insertar">insertarArbolBinBusq</button>
+      <button class="boton" data-op="buscar">buscarElemArbolBinBusq</button>
+      <button class="boton" data-op="eliminar">eliminarElemArbolBinBusq</button>
+    </span>
+    <span class="grupo">
+      <button class="boton" data-op="enOrden">recorrerEnOrden</button>
+      <button class="boton" data-op="preOrden">recorrerPreOrden</button>
+      <button class="boton" data-op="posOrden">recorrerPosOrden</button>
+    </span>
+    <span class="grupo">
+      <button class="boton" data-op="altura">alturaArbolBin</button>
+      <button class="boton" data-op="tipo">¿completo / balanceado / AVL?</button>
+      <button class="boton" data-op="vaciar">vaciarArbol</button>
+      <button class="boton" data-op="ejemplo">cargar ejemplo</button>
+    </span>
+  </div>
+  <div class="conceptual">
+    <h3>Qué hace <span class="suave chico">la operación, sin detalles de memoria</span></h3>
+    <div class="vista-conceptual iso" data-theme="light"></div>
+  </div>
+  <div class="forma">
+    <h3>imprimirConForma <span class="suave chico">recorrido en orden inverso, con sangría según el nivel: girá la cabeza a la izquierda y es el mismo árbol</span></h3>
+    <pre class="salida-forma"></pre>
+  </div>
+  <div class="registro chico"><b>Llamadas:</b> <span class="llamadas suave">crearArbolBinBusq(&amp;arbol);</span></div>
+</section>
+
+<script>
+  import { crearFiguraArbol, MAX_NIVELES, type NodoVista } from '../visualizadores/arbol/figura';
+
+  interface Nodo { valor: number; izq: Nodo | null; der: Nodo | null }
+
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function altura(n: Nodo | null): number {
+    return n ? Math.max(altura(n.izq), altura(n.der)) + 1 : 0;
+  }
+  function cantidad(n: Nodo | null): number {
+    return n ? cantidad(n.izq) + cantidad(n.der) + 1 : 0;
+  }
+  function completoHastaNivel(n: Nodo | null, nivel: number): boolean {
+    if (!n) return nivel < 0;
+    if (nivel === 0) return true;
+    return completoHastaNivel(n.izq, nivel - 1) && completoHastaNivel(n.der, nivel - 1);
+  }
+  function esAVL(n: Nodo | null): boolean {
+    if (!n) return true;
+    return Math.abs(altura(n.izq) - altura(n.der)) <= 1 && esAVL(n.izq) && esAVL(n.der);
+  }
+  function recorrer(n: Nodo | null, tipo: 'enOrden' | 'preOrden' | 'posOrden' | 'inverso', out: number[] = [], nivel = 0, niveles: number[] = []) {
+    if (!n) return out;
+    if (tipo === 'preOrden') { out.push(n.valor); niveles.push(nivel); }
+    recorrer(tipo === 'inverso' ? n.der : n.izq, tipo, out, nivel + 1, niveles);
+    if (tipo === 'enOrden' || tipo === 'inverso') { out.push(n.valor); niveles.push(nivel); }
+    recorrer(tipo === 'inverso' ? n.izq : n.der, tipo, out, nivel + 1, niveles);
+    if (tipo === 'posOrden') { out.push(n.valor); niveles.push(nivel); }
+    return out;
+  }
+  function vista(raiz: Nodo | null): NodoVista[] {
+    const out: NodoVista[] = [];
+    let orden = 0;
+    const ir = (n: Nodo | null, nivel: number) => {
+      if (!n) return;
+      ir(n.izq, nivel + 1);
+      out.push({ valor: n.valor, nivel, orden: orden++, izq: n.izq?.valor, der: n.der?.valor });
+      ir(n.der, nivel + 1);
+    };
+    ir(raiz, 0);
+    return out;
+  }
+
+  document.querySelectorAll<HTMLElement>('.viz-arbol').forEach((raizEl) => {
+    const fig = crearFiguraArbol(raizEl.querySelector<HTMLElement>('.vista-conceptual')!, reducido);
+    const forma = raizEl.querySelector<HTMLElement>('.salida-forma')!;
+    const llamadas = raizEl.querySelector<HTMLElement>('.llamadas')!;
+    const inputValor = raizEl.querySelector<HTMLInputElement>('.valor')!;
+    const botones = [...raizEl.querySelectorAll<HTMLButtonElement>('[data-op]')];
+
+    let arbol: Nodo | null = null;
+    let animando = false;
+
+    function pintarForma() {
+      const niveles: number[] = [];
+      const valores = recorrer(arbol, 'inverso', [], 0, niveles);
+      forma.textContent = valores.length
+        ? valores.map((v, i) => `${' '.repeat(niveles[i] * 3)}-${String(v).padStart(3, ' ')}-`).join('\n')
+        : '(árbol vacío: no se imprime nada)';
+    }
+
+    function registrar(texto: string) {
+      llamadas.textContent = `${llamadas.textContent}  ·  ${texto}`.split('  ·  ').slice(-4).join('  ·  ');
+    }
+
+    // Inserción iterativa de la cátedra: avanza por izq o der hasta un puntero NULL.
+    function insertar(valor: number): { camino: number[]; resultado: 'ok' | 'dup' | 'sin-lugar' } {
+      const camino: number[] = [];
+      let p: { get: () => Nodo | null; set: (n: Nodo) => void } = { get: () => arbol, set: (n) => { arbol = n; } };
+      let nivel = 0;
+      for (;;) {
+        const actual = p.get();
+        if (!actual) break;
+        camino.push(actual.valor);
+        if (valor === actual.valor) return { camino, resultado: 'dup' };
+        const n = actual;
+        p = valor < n.valor ? { get: () => n.izq, set: (x) => { n.izq = x; } } : { get: () => n.der, set: (x) => { n.der = x; } };
+        nivel++;
+      }
+      if (nivel >= MAX_NIVELES) return { camino, resultado: 'sin-lugar' };
+      p.set({ valor, izq: null, der: null });
+      return { camino, resultado: 'ok' };
+    }
+
+    function buscar(valor: number) {
+      const camino: number[] = [];
+      let n = arbol;
+      while (n) {
+        camino.push(n.valor);
+        if (valor === n.valor) return { camino, encontrado: true };
+        n = valor < n.valor ? n.izq : n.der;
+      }
+      return { camino, encontrado: false };
+    }
+
+    // eliminarRaizArbolBinBusq de la cátedra: el reemplazo sale de la rama más alta
+    // (el mayor de la izquierda o el menor de la derecha); su información sube y su nodo se libera.
+    function eliminarRaiz(padre: { get: () => Nodo | null; set: (n: Nodo | null) => void }): number | undefined {
+      const r = padre.get()!;
+      if (!r.izq && !r.der) { padre.set(null); return undefined; }
+      const desdeIzq = altura(r.izq) > altura(r.der);
+      let ref: { get: () => Nodo | null; set: (n: Nodo | null) => void } = desdeIzq
+        ? { get: () => r.izq, set: (x) => { r.izq = x; } }
+        : { get: () => r.der, set: (x) => { r.der = x; } };
+      for (;;) {
+        const n = ref.get()!;
+        const sig = desdeIzq ? n.der : n.izq;
+        if (!sig) break;
+        ref = desdeIzq ? { get: () => n.der, set: (x) => { n.der = x; } } : { get: () => n.izq, set: (x) => { n.izq = x; } };
+      }
+      const elim = ref.get()!;
+      r.valor = elim.valor;
+      ref.set(elim.izq ?? elim.der);
+      return elim.valor;
+    }
+
+    function eliminar(valor: number) {
+      const { camino, encontrado } = buscar(valor);
+      if (!encontrado) return { camino, encontrado, reemplazo: undefined as number | undefined };
+      let ref: { get: () => Nodo | null; set: (n: Nodo | null) => void } = { get: () => arbol, set: (n) => { arbol = n; } };
+      for (;;) {
+        const n = ref.get()!;
+        if (n.valor === valor) break;
+        ref = valor < n.valor ? { get: () => n.izq, set: (x) => { n.izq = x; } } : { get: () => n.der, set: (x) => { n.der = x; } };
+      }
+      return { camino, encontrado, reemplazo: eliminarRaiz(ref) };
+    }
+
+    const nuevoValor = () => { inputValor.value = String(Math.floor(Math.random() * 98) + 1); };
+    const nombres = { enOrden: 'recorrerEnOrdenArbolBinBusq', preOrden: 'recorrerPreOrdenArbolBinBusq', posOrden: 'recorrerPosOrdenArbolBinBusq' } as const;
+    const explicacion = {
+      enOrden: 'En orden: primero la rama izquierda, después la raíz, después la derecha. En un ABB sale ordenado.',
+      preOrden: 'Preorden: primero la raíz y después sus ramas. Sirve para guardar el árbol y reconstruirlo igual.',
+      posOrden: 'Posorden: primero las dos ramas y la raíz al final. Es el orden para liberar los nodos.',
+    } as const;
+
+    async function ejecutar(op: string) {
+      if (animando) return;
+      animando = true;
+      botones.forEach((b) => { b.disabled = true; });
+      const valor = Math.round(Number(inputValor.value) || 0);
+      try {
+        switch (op) {
+          case 'insertar': {
+            const { camino, resultado } = insertar(valor);
+            const rc = resultado === 'ok' ? 'TODO_BIEN' : resultado === 'dup' ? 'CLA_DUP' : 'SIN_MEM';
+            registrar(`insertarArbolBinBusq(&arbol, &valor /* ${valor} */, sizeof(int), cmp) → ${rc}`);
+            if (resultado === 'ok') {
+              await fig.bajarFicha(valor, camino, 'inserta', camino.length
+                ? `Llegó a un puntero NULL: ahí se engancha el nodo nuevo con ${valor}. Devuelve TODO_BIEN.`
+                : `El árbol estaba vacío: ${valor} pasa a ser la raíz.`);
+              await fig.acomodar(vista(arbol), { nuevo: valor });
+              nuevoValor();
+            } else if (resultado === 'dup') {
+              await fig.bajarFicha(valor, camino, 'dup', `${valor} ya está en el árbol: no se inserta y devuelve CLA_DUP.`);
+            } else {
+              await fig.bajarFicha(valor, camino, 'sin-lugar', `La figura no tiene un nivel ${MAX_NIVELES} (en memoria dinámica sí habría lugar, salvo que malloc devuelva NULL).`);
+            }
+            break;
+          }
+          case 'buscar': {
+            const { camino, encontrado } = buscar(valor);
+            registrar(`buscarElemArbolBinBusq(&arbol, &d /* ${valor} */, sizeof(int), cmp) → ${encontrado ? 1 : 0}`);
+            if (!arbol) { fig.avisar('El árbol está vacío: no hay dónde buscar. Devuelve 0.', 'mal'); await fig.sacudir(); break; }
+            await fig.bajarFicha(valor, camino, encontrado ? 'encuentra' : 'no-esta', encontrado
+              ? `Lo encontró en ${camino.length} comparación${camino.length === 1 ? '' : 'es'} (como mucho, tantas como la altura). Copia la información en d y devuelve 1.`
+              : `Llegó a un NULL: ${valor} no está. Devuelve 0.`);
+            if (encontrado) await fig.copiar(valor, `d recibe ${valor}.`);
+            break;
+          }
+          case 'eliminar': {
+            const r = eliminar(valor);
+            registrar(`eliminarElemArbolBinBusq(&arbol, &d /* ${valor} */, sizeof(int), cmp) → ${r.encontrado ? 1 : 0}`);
+            if (!r.encontrado) {
+              if (!r.camino.length) { fig.avisar('El árbol está vacío. Devuelve 0.', 'mal'); await fig.sacudir(); break; }
+              await fig.bajarFicha(valor, r.camino, 'no-esta', `${valor} no está en el árbol: no hay nada que eliminar. Devuelve 0.`);
+              break;
+            }
+            await fig.bajarFicha(valor, r.camino, 'encuentra', `Encontró ${valor}.`);
+            await fig.quitar(valor, r.reemplazo, r.reemplazo === undefined
+              ? `${valor} era una hoja: se libera el nodo y el puntero del padre queda en NULL.`
+              : `${valor} tiene hijos: lo reemplaza ${r.reemplazo} (${r.reemplazo < valor ? 'el mayor de la rama izquierda, que es la más alta' : 'el menor de la rama derecha, porque la izquierda no es más alta'}), así el árbol sigue ordenado.`);
+            await fig.acomodar(vista(arbol));
+            break;
+          }
+          case 'enOrden':
+          case 'preOrden':
+          case 'posOrden': {
+            const orden = recorrer(arbol, op);
+            registrar(`${nombres[op]}(&arbol, NULL, imprimir)`);
+            await fig.visitar(orden, arbol ? explicacion[op] : 'El árbol está vacío: el recorrido no visita nada.');
+            break;
+          }
+          case 'altura': {
+            const h = altura(arbol);
+            registrar(`alturaArbolBin(&arbol) → ${h}`);
+            await fig.medir(h, h
+              ? `La altura es la cantidad de niveles: ${h}. Es la máxima cantidad de comparaciones para encontrar un nodo.`
+              : 'El árbol vacío tiene altura 0.');
+            break;
+          }
+          case 'tipo': {
+            const h = altura(arbol);
+            const comp = completoHastaNivel(arbol, h - 1);
+            const bal = completoHastaNivel(arbol, h - 2);
+            const avl = esAVL(arbol);
+            registrar(`esCompleto → ${+comp} · esBalanceado → ${+bal} · esAVL → ${+avl}`);
+            const n = cantidad(arbol);
+            const texto = comp
+              ? `Completo: tiene 2^${h} - 1 = ${n} nodos, todos los niveles llenos. También es balanceado y AVL.`
+              : bal
+                ? `Balanceado: está completo hasta el nivel ${h - 2}, el anteúltimo. También es AVL.`
+                : avl
+                  ? 'AVL: en cada nodo, las alturas de las dos ramas difieren como mucho en 1, aunque no está completo hasta el anteúltimo nivel.'
+                  : 'Ni completo, ni balanceado, ni AVL: en algún nodo una rama es 2 o más niveles más alta que la otra.';
+            await fig.medir(h, texto);
+            break;
+          }
+          case 'vaciar': {
+            const n = cantidad(arbol);
+            const orden = recorrer(arbol, 'posOrden');
+            registrar(`vaciarArbol(&arbol) → ${n}`);
+            if (!n) { fig.avisar('No había nodos que liberar.', 'ok'); break; }
+            await fig.visitar(orden, 'Se liberan en posorden: primero los hijos y al final cada padre (si se liberara el padre primero, se perderían sus hijos).');
+            arbol = null;
+            await fig.acomodar([]);
+            fig.avisar('Árbol vacío: la raíz vale NULL.', 'ok');
+            break;
+          }
+          case 'ejemplo': {
+            arbol = null;
+            const valores = [50, 25, 75, 10, 30, 60, 90, 5, 28];
+            for (const v of valores) insertar(v);
+            registrar(`se insertan ${valores.join(', ')}`);
+            await fig.acomodar(vista(arbol));
+            fig.avisar(`Se insertaron ${valores.join(', ')} en ese orden. Leído de izquierda a derecha, el tablero queda ordenado.`, 'ok');
+            break;
+          }
+        }
+      } finally {
+        pintarForma();
+        animando = false;
+        botones.forEach((b) => { b.disabled = false; });
+      }
+    }
+
+    botones.forEach((b) => b.addEventListener('click', () => ejecutar(b.dataset.op!)));
+    pintarForma();
+  });
+</script>
+
+<style>
+  .viz-arbol { padding: 0; overflow: hidden; margin: 1.2rem 0; }
+  .controles { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; padding: 0.9rem 1rem; border-bottom: 1px solid var(--borde); background: var(--superficie-2); }
+  .grupo { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+  .valor { width: 5rem; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); }
+  .controles .boton { font-family: var(--mono); font-size: 0.78rem; padding: 0.33rem 0.55rem; }
+  .controles .boton[disabled] { opacity: 0.5; }
+  .conceptual, .forma { padding: 1rem; border-bottom: 1px solid var(--borde); }
+  .conceptual h3, .forma h3 { margin: 0 0 0.6rem; }
+  .vista-conceptual :global(.iso-figure) { margin: 0; }
+  .vista-conceptual :global(.iso-plate) { padding: 44px 16px 40px; box-shadow: 0 0 0 1px var(--borde); }
+  .vista-conceptual :global(.iso-svg) { max-width: 820px; }
+  .vista-conceptual :global(.fig-mensaje) { min-height: 2.6em; margin: 0.7rem 0 0; font-size: 0.9rem; color: var(--texto); }
+  .vista-conceptual :global(.fig-mensaje[data-tipo="mal"]) { color: var(--error); }
+  @media (max-width: 560px) { .vista-conceptual :global(.iso-plate-corner[data-corner="hint"]) { display: none; } .vista-conceptual :global(.iso-plate) { padding: 40px 6px 36px; } }
+  .salida-forma { margin: 0; padding: 0.8rem 1rem; background: var(--codigo-fondo); color: var(--codigo-texto); border-radius: var(--radio); font-family: var(--mono); font-size: 0.8rem; line-height: 1.45; overflow-x: auto; min-height: 3rem; }
+  .registro { padding: 0.7rem 1rem; font-family: var(--mono); overflow-x: auto; white-space: nowrap; }
+</style>

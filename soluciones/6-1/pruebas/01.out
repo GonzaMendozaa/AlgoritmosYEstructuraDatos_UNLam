@@ -1,0 +1,83 @@
+Cargado L050 (iterativa)
+Cargado L030 (iterativa)
+Cargado L070 (recursiva)
+Cargado L020 (recursiva)
+Cargado L040 (iterativa)
+Cargado L060 (recursiva)
+Cargado L010 (iterativa)
+Cargado L045 (iterativa)
+Rechazado: el legajo L050 ya existe
+Rechazado: apellido y nombre vacio o de mas de 35 caracteres
+Rechazado: fecha de alta invalida (no puede faltar)
+Rechazado: fecha de baja invalida o anterior al alta
+Rechazado: fecha de alta invalida (no puede faltar)
+== En orden
+   L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   L020       Rossi, Marco           Operario     05/05/2018 -
+   L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   L040       Sosa, Carla            Analista     20/02/2021 -
+   L045       Vega, Ines             Pasante      01/04/2024 -
+   L050       Perez, Juan            Analista     01/03/2019 -
+   L060       Luna, Pedro            Cadete       02/01/2023 -
+   L070       Diaz, Lucia            Tecnica      10/10/2020 -
+== Preorden
+   L050       Perez, Juan            Analista     01/03/2019 -
+   L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   L020       Rossi, Marco           Operario     05/05/2018 -
+   L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   L040       Sosa, Carla            Analista     20/02/2021 -
+   L045       Vega, Ines             Pasante      01/04/2024 -
+   L070       Diaz, Lucia            Tecnica      10/10/2020 -
+   L060       Luna, Pedro            Cadete       02/01/2023 -
+== Posorden
+   L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   L020       Rossi, Marco           Operario     05/05/2018 -
+   L045       Vega, Ines             Pasante      01/04/2024 -
+   L040       Sosa, Carla            Analista     20/02/2021 -
+   L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   L060       Luna, Pedro            Cadete       02/01/2023 -
+   L070       Diaz, Lucia            Tecnica      10/10/2020 -
+   L050       Perez, Juan            Analista     01/03/2019 -
+== Altura: 4
+== Forma (en orden inverso)
+   -L070-
+      -L060-
+-L050-
+         -L045-
+      -L040-
+   -L030-
+      -L020-
+         -L010-
+== Hojas
+   L010
+   L045
+   L060
+   (3)
+== No hojas
+   L020
+   L030
+   L040
+   L050
+   L070
+   (5)
+== Solo hijo por izquierda
+   L020
+   L070
+   (2)
+== Con hijo por izquierda
+   L020
+   L030
+   L050
+   L070
+   (4)
+
+== Archivo empleados.dat (grabado en preorden)
+   L050       Perez, Juan            Analista     01/03/2019 -
+   L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   L020       Rossi, Marco           Operario     05/05/2018 -
+   L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   L040       Sosa, Carla            Analista     20/02/2021 -
+   L045       Vega, Ines             Pasante      01/04/2024 -
+   L070       Diaz, Lucia            Tecnica      10/10/2020 -
+   L060       Luna, Pedro            Cadete       02/01/2023 -
+   (8 registros)

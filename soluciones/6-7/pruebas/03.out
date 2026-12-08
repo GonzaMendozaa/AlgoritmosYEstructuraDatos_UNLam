@@ -1,0 +1,13 @@
+Archivo personas.dat: 4 personas
+Indexar: correcto
+Indice en el orden del archivo: altura 4
+         -38333222 [3]-
+      -30654321 [2]-
+   -20555666 [1]-
+-10111222 [0]-
+Recargado desde personas.idx: correcto, altura 3
+      -38333222 [3]-
+   -30654321 [2]-
+-20555666 [1]-
+   -10111222 [0]-
+Encontrada: 38333222  Juarez, Ada           30

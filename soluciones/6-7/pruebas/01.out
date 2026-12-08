@@ -1,0 +1,21 @@
+Archivo personas.dat: 7 personas
+Indexar: correcto
+Indice en el orden del archivo: altura 4
+   -38333222 [2]-
+      -33111000 [5]-
+-30654321 [0]-
+         -25999000 [6]-
+      -20555666 [3]-
+   -12333444 [1]-
+      -10111222 [4]-
+Recargado desde personas.idx: correcto, altura 3
+      -38333222 [2]-
+   -33111000 [5]-
+      -30654321 [0]-
+-25999000 [6]-
+      -20555666 [3]-
+   -12333444 [1]-
+      -10111222 [4]-
+Encontrada: 10111222  Acosta, Lia           34
+Encontrada: 33111000  Herrera, Noa          27
+11111111: no esta en el indice

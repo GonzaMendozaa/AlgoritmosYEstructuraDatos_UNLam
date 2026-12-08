@@ -1,0 +1,20 @@
+Archivo personas.dat: 10 personas
+crearArbolBalanceado: arbol creado
+Nodos: 10  Altura: 4  Balanceado: si
+         -38333222-
+      -35222111-
+   -33111000-
+         -30654321-
+      -27123456-
+-25999000-
+         -22777888-
+      -20555666-
+   -12333444-
+      -10111222-
+Una segunda carga sobre el mismo arbol: el arbol no esta vacio
+Insertando en el orden del archivo la altura seria 10
+Encontrada: 25999000  Etchegaray, Sol       29
+Encontrada: 10111222  Acosta, Lia           34
+Encontrada: 38333222  Juarez, Ada           30
+11111111: no esta
+Sin archivo: no hay archivo abierto

@@ -1,0 +1,22 @@
+1 L050|Perez, Juan|Analista|01/03/2019|
+1 L030|Gomez, Ana|Gerente|15/07/2015|31/12/2022
+2 L070|Diaz, Lucia|Tecnica|10/10/2020|
+2 L020|Rossi, Marco|Operario|05/05/2018|
+1 L040|Sosa, Carla|Analista|20/02/2021|
+2 L060|Luna, Pedro|Cadete|02/01/2023|
+1 L010|Ruiz, Eva|Operaria|11/11/2011|01/01/2012
+1 L045|Vega, Ines|Pasante|01/04/2024|
+1 L050|Repetido, Uno|Nada|01/01/2020|
+1 L099||Cargo|01/01/2020|
+1 L098|Sin Alta|Cargo||
+1 L097|Mal Baja|Cargo|01/01/2020|01/01/2019
+2 L096|Fecha Rara|Cargo|30/02/2020|
+3
+4
+5
+6
+14
+7
+8
+9
+10

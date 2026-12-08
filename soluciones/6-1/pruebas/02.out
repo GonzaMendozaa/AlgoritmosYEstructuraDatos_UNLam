@@ -1,0 +1,37 @@
+Cargado L050 (iterativa)
+Cargado L030 (iterativa)
+Cargado L070 (iterativa)
+Cargado L020 (iterativa)
+Cargado L040 (iterativa)
+Cargado L010 (iterativa)
+Cargado L045 (iterativa)
+Cargado L080 (iterativa)
+== Forma (en orden inverso)
+      -L080-
+   -L070-
+-L050-
+         -L045-
+      -L040-
+   -L030-
+      -L020-
+         -L010-
+== Podar para que la altura no supere 3: 2 nodos eliminados
+== Forma (en orden inverso)
+      -L080-
+   -L070-
+-L050-
+      -L040-
+   -L030-
+      -L020-
+== Podar las ramas de altura 1 o menor: 3 nodos eliminados
+== Forma (en orden inverso)
+   -L070-
+-L050-
+   -L030-
+== Altura: 2
+== Eliminar todos: 3 nodos eliminados
+== En orden
+== Altura: 0
+
+== Archivo empleados.dat (grabado en preorden)
+   (0 registros)

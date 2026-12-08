@@ -1,0 +1,47 @@
+== 7 nodos, altura 3
+      -90-
+   -75-
+      -60-
+-50-
+      -30-
+   -25-
+      -10-
+Tipo: Completo
+== 8 nodos, altura 4
+      -90-
+   -75-
+      -60-
+-50-
+      -30-
+   -25-
+      -10-
+         -5-
+Tipo: Balanceado
+== 7 nodos, altura 4
+      -90-
+   -75-
+-50-
+      -30-
+   -25-
+      -10-
+         -5-
+Tipo: AVL
+== 6 nodos, altura 4
+   -75-
+-50-
+      -30-
+   -25-
+      -10-
+         -5-
+Tipo: Otro
+== 4 nodos, altura 4
+         -4-
+      -3-
+   -2-
+-1-
+Tipo: Otro
+== 1 nodos, altura 1
+-50-
+Tipo: Completo
+== 0 nodos, altura 0
+Tipo: Completo

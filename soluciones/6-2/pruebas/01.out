@@ -1,0 +1,48 @@
+Indice cargado: 6 claves, altura 4
+L040 (registro 4): L040       Sosa, Carla            Analista     20/02/2021 -
+L099: no existe
+Alta de L060 en el registro 6
+Alta rechazada: el legajo L030 ya existe
+Alta de L035 en el registro 7
+L035 (registro 7): L035       Vega, Ines             Pasante      01/04/2024 -
+Baja de L020 registrada
+Baja rechazada: L030 ya tiene fecha de baja
+Baja rechazada: la baja de L040 es anterior a su alta
+Baja rechazada: L099 no existe
+== En orden
+   [5] L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   [3] L020       Rossi, Marco           Operario     05/05/2018 30/06/2024
+   [1] L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   [7] L035       Vega, Ines             Pasante      01/04/2024 -
+   [4] L040       Sosa, Carla            Analista     20/02/2021 -
+   [0] L050       Perez, Juan            Analista     01/03/2019 -
+   [6] L060       Luna, Pedro            Cadete       02/01/2023 -
+   [2] L070       Diaz, Lucia            Tecnica      10/10/2020 -
+== Preorden
+   [0] L050       Perez, Juan            Analista     01/03/2019 -
+   [1] L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   [3] L020       Rossi, Marco           Operario     05/05/2018 30/06/2024
+   [5] L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   [4] L040       Sosa, Carla            Analista     20/02/2021 -
+   [7] L035       Vega, Ines             Pasante      01/04/2024 -
+   [2] L070       Diaz, Lucia            Tecnica      10/10/2020 -
+   [6] L060       Luna, Pedro            Cadete       02/01/2023 -
+== Posorden
+   [5] L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   [3] L020       Rossi, Marco           Operario     05/05/2018 30/06/2024
+   [7] L035       Vega, Ines             Pasante      01/04/2024 -
+   [4] L040       Sosa, Carla            Analista     20/02/2021 -
+   [1] L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   [6] L060       Luna, Pedro            Cadete       02/01/2023 -
+   [2] L070       Diaz, Lucia            Tecnica      10/10/2020 -
+   [0] L050       Perez, Juan            Analista     01/03/2019 -
+== empleadosOrd.dat
+   L010       Ruiz, Eva              Operaria     11/11/2011 01/01/2012
+   L020       Rossi, Marco           Operario     05/05/2018 30/06/2024
+   L030       Gomez, Ana             Gerente      15/07/2015 31/12/2022
+   L035       Vega, Ines             Pasante      01/04/2024 -
+   L040       Sosa, Carla            Analista     20/02/2021 -
+   L050       Perez, Juan            Analista     01/03/2019 -
+   L060       Luna, Pedro            Cadete       02/01/2023 -
+   L070       Diaz, Lucia            Tecnica      10/10/2020 -
+Se genero empleadosOrd.dat ordenado por legajo.

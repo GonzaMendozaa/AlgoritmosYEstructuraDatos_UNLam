@@ -1,0 +1,47 @@
+== Arbol 1: 7 nodos, altura 3
+      -90-
+   -75-
+      -60-
+-50-
+      -30-
+   -25-
+      -10-
+Completo: 1  Balanceado: 1  AVL: 1
+== Arbol 2: 8 nodos, altura 4
+      -90-
+   -75-
+      -60-
+-50-
+      -30-
+   -25-
+      -10-
+         -5-
+Completo: 0  Balanceado: 1  AVL: 1
+== Arbol 3: 7 nodos, altura 4
+      -90-
+   -75-
+-50-
+      -30-
+   -25-
+      -10-
+         -5-
+Completo: 0  Balanceado: 0  AVL: 1
+== Arbol 4: 6 nodos, altura 4
+   -75-
+-50-
+      -30-
+   -25-
+      -10-
+         -5-
+Completo: 0  Balanceado: 0  AVL: 0
+== Arbol 5: 4 nodos, altura 4
+         -4-
+      -3-
+   -2-
+-1-
+Completo: 0  Balanceado: 0  AVL: 0
+== Arbol 6: 1 nodos, altura 1
+-50-
+Completo: 1  Balanceado: 1  AVL: 1
+== Arbol 7: 0 nodos, altura 0
+Completo: 1  Balanceado: 1  AVL: 1
