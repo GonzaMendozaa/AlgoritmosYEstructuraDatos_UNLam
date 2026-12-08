@@ -1,0 +1,13 @@
+numeros.txt: carga completa
+  13
+  18
+  23
+personas.txt: carga completa
+  27999888  Perez, Juan           45
+  30111222  Gomez, Ana            21
+  35000111  Diaz, Sol             19
+faltan.txt: faltan registros
+  1
+  5
+numeros.txt: registro con formato invalido
+nada.txt: no se pudo abrir

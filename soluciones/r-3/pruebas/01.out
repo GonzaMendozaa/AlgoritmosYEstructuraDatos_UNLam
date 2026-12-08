@@ -1,0 +1,10 @@
+numeros.txt: carga completa
+  3 elemento/s: 13 18 23
+faltan.txt: el archivo tiene menos registros que los indicados
+  2 elemento/s: 3 7
+sobran.txt: el archivo tiene mas registros que los indicados: se ignoran
+  2 elemento/s: 1 9
+vacio.txt: la primera linea no es una cantidad valida
+cero.txt: la primera linea no es una cantidad valida
+letras.txt: hay un registro que no es un numero: se descarta la carga
+no-existe.txt: no se pudo abrir el archivo

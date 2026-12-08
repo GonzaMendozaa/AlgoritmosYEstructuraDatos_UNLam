@@ -47,14 +47,22 @@ export interface Recursos {
 }
 
 const ES_FUENTE = /\.(c|h)$/i;
+const LIMITE_SALIDA = 200_000; // caracteres de salida antes de cortar un programa desbocado
 
 // Arreglo para la libc de xcc: puts("") no escribe el salto de línea (fputs("") devuelve EOF).
 // Se redirige puts a una versión propia, definida en una celda previa invisible.
+// Además, en xcc scanf/fscanf no devuelven EOF al terminar la entrada (con %s devuelven 1 y
+// el programa queda en un ciclo infinito). Antes de cada scanf se mira si queda algún dato.
+// Y su stdio.h no trae rewind: se define con fseek.
 const ARREGLO_STDIO = `
 #ifndef __AEYD_PUTS_FIX
 #define __AEYD_PUTS_FIX
 int __aeyd_puts(const char *s);
+int __aeyd_hay_dato(FILE *f, const char *fmt);
 #define puts(s) __aeyd_puts(s)
+#define rewind(f) ((void)fseek((f), 0L, SEEK_SET))
+#define scanf(fmt, ...) (__aeyd_hay_dato(stdin, fmt) ? scanf(fmt, __VA_ARGS__) : EOF)
+#define fscanf(f, fmt, ...) (__aeyd_hay_dato(f, fmt) ? fscanf(f, fmt, __VA_ARGS__) : EOF)
 #endif
 `;
 const CELDA_ARREGLOS = `#include <stdio.h>
@@ -63,22 +71,82 @@ int __aeyd_puts(const char *s)
     fputs(s, stdout);       /* en xcc, fputs("") devuelve EOF aunque no haya error */
     return fputc('\\n', stdout);
 }
+int __aeyd_hay_dato(FILE *f, const char *fmt)
+{
+    int c;
+
+    /* solo si el formato arranca salteando blancos (%d, %s, %f, " ..."), como haría scanf */
+    if(!(fmt[0] == ' ' || (fmt[0] == '%' && fmt[1] != 'c' && fmt[1] != '[' && fmt[1] != 'n' && fmt[1] != '%')))
+    {
+        return 1;
+    }
+    do
+    {
+        c = getc(f);
+    } while(c == ' ' || c == '\\t' || c == '\\n' || c == '\\r' || c == '\\v' || c == '\\f');
+    if(c == EOF)
+    {
+        return 0;
+    }
+    ungetc(c, f);
+    return 1;
+}
 `;
 
 function headersConArreglos(headers: Record<string, string>): Record<string, string> {
   return { ...headers, 'stdio.h': `${headers['stdio.h']}\n${ARREGLO_STDIO}` };
 }
 
+// El REPL compila cada .c como una celda y una función tiene que estar definida en una celda
+// anterior a la que la usa. Se ordenan los .c por dependencias: si a.c llama a una función
+// definida en b.c, b.c va antes. Empates (y ciclos) por nombre; main.c siempre al final.
+function sinComentarios(codigo: string): string {
+  return codigo.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, ' ').replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+}
+
+function funcionesDefinidas(codigo: string): Set<string> {
+  const def = new Set<string>();
+  const re = /^[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{/gm;
+  for (const m of codigo.matchAll(re)) def.add(m[1]);
+  return def;
+}
+
 function ordenarFuentes(archivos: ArchivoFuente[]): ArchivoFuente[] {
   const c = archivos.filter((a) => /\.c$/i.test(a.nombre));
-  const sinMain = c.filter((a) => a.nombre.toLowerCase() !== 'main.c');
   const main = c.filter((a) => a.nombre.toLowerCase() === 'main.c');
-  return [...sinMain.sort((a, b) => a.nombre.localeCompare(b.nombre)), ...main];
+  const resto = c.filter((a) => a.nombre.toLowerCase() !== 'main.c').sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const limpio = new Map(resto.map((a) => [a, sinComentarios(a.contenido)]));
+  const defs = new Map(resto.map((a) => [a, funcionesDefinidas(limpio.get(a)!)]));
+  const usa = new Map(resto.map((a) => {
+    const ids = new Set(limpio.get(a)!.match(/\b[A-Za-z_]\w*(?=\s*\()/g) ?? []);
+    return [a, resto.filter((b) => b !== a && [...defs.get(b)!].some((f) => ids.has(f) && !defs.get(a)!.has(f)))];
+  }));
+  const orden: ArchivoFuente[] = [];
+  const estado = new Map<ArchivoFuente, 1 | 2>();
+  const visitar = (a: ArchivoFuente) => {
+    if (estado.get(a)) return;          // ya ubicado, o ciclo: se deja como está
+    estado.set(a, 1);
+    for (const b of usa.get(a)!) visitar(b);
+    estado.set(a, 2);
+    orden.push(a);
+  };
+  resto.forEach(visitar);
+  return [...orden, ...main];
 }
 
 export async function ejecutarProyecto(r: Recursos, pedido: PedidoEjecucion): Promise<ResultadoEjecucion> {
   const partes: { tipo: 'out' | 'err'; texto: string }[] = [];
+  let total = 0;
+  let cortado = false;
   const agregar = (tipo: 'out' | 'err', texto: string) => {
+    if (cortado) return;
+    total += texto.length;
+    if (total > LIMITE_SALIDA) {
+      // Se corta el programa desde adentro: la excepción detiene la ejecución del wasm.
+      cortado = true;
+      partes.push({ tipo: 'err', texto: '\n[se cortó la ejecución: el programa escribió demasiado, ¿hay un ciclo infinito?]\n' });
+      throw new Error('limite de salida');
+    }
     const ultima = partes[partes.length - 1];
     if (ultima && ultima.tipo === tipo) ultima.texto += texto;
     else partes.push({ tipo, texto });

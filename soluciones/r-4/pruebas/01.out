@@ -1,0 +1,9 @@
+personas.txt: carga completa
+27999888  Perez, Juan Carlos    45
+29444555  Ruiz, Leo             33
+30111222  Gomez, Ana            21
+35000111  Diaz, Sol             19
+mal.txt: la linea 3 no tiene el formato dni|nombre|edad
+faltan.txt: faltan registros
+40123456  Sosa, Eva             20
+nada.txt: no se pudo abrir

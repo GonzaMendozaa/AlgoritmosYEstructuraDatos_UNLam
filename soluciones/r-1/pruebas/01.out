@@ -1,0 +1,16 @@
+crearVector(4): vacio 1, lleno 0
+insertar 30: ok
+insertar 10: ok
+insertar 20: ok
+(3) 10 20 30 
+insertar 5: ok
+insertar 99: vector lleno
+(4) 5 10 20 30 
+ver [0]: 5
+ver [3]: 30
+ver [4]: posicion invalida
+eliminar [1]: salio 10
+(3) 5 20 30 
+eliminar [-1]: posicion invalida
+eliminar [9]: posicion invalida
+destruirVector: vacio 1

@@ -1,0 +1,13 @@
+numeros.dat: carga completa
+  7
+  13
+  18
+  23
+personas.dat: carga completa
+  27999888  Perez, Juan           45
+  30111222  Gomez, Ana            21
+  35000111  Diaz, Sol             19
+basura.dat: el tamanio no es multiplo del registro (o esta vacio)
+numeros.dat: el tamanio no es multiplo del registro (o esta vacio)
+vacio.dat: el tamanio no es multiplo del registro (o esta vacio)
+nada.dat: no se pudo abrir

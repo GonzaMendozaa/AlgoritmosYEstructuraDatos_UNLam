@@ -3,7 +3,270 @@ numero: 0
 titulo: Repaso de Tópicos de Programación
 corto: Repaso
 semanas: "1"
-resumen: TDA Vector estático y dinámico, punteros a función, archivos de texto y binarios, recursividad básica.
-borrador: true
-secciones: []
+resumen: Memoria dinámica, TDA Vector estático y dinámico, punteros a función, funciones genéricas con void*, archivos de texto y binarios, recursividad básica.
+secciones:
+  - { id: memoria, titulo: Memoria dinámica }
+  - { id: vector, titulo: El TDA Vector en dos implementaciones }
+  - { id: punteros-funcion, titulo: Punteros a función }
+  - { id: genericas, titulo: Funciones genéricas con void * }
+  - { id: texto, titulo: Archivos de texto y trozado }
+  - { id: binarios, titulo: Archivos binarios }
+  - { id: recursividad, titulo: Recursividad básica }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
 ---
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo (guía 2026): revisar los principales conceptos de Tópicos de Programación que la materia usa desde el primer día: TDA, memoria dinámica, funciones genéricas y recursividad.</p>
+
+<h2 id="memoria">Memoria dinámica</h2>
+
+La memoria **estática** se fija al compilar: un `int v[10]` ocupa siempre 10 enteros. La **dinámica** se pide en ejecución, cuando ya se sabe cuánto hace falta, y se devuelve cuando ya no se usa.
+
+| Función | Qué hace |
+|---|---|
+| `void *malloc(size_t bytes)` | Reserva `bytes` y devuelve la dirección, o `NULL` si no hay memoria. |
+| `void free(void *p)` | Devuelve lo reservado. Después, `p` ya no se puede usar. |
+
+Tres reglas que la cátedra corrige siempre: **controlar el `NULL`** de cada `malloc`, **un `free` por cada `malloc`**, y no usar la memoria después de liberarla.
+
+```c
+int    *v;
+int     cant;
+
+if(scanf("%d", &cant) != 1 || cant <= 0)
+{
+    fprintf(stderr, "ERROR - cantidad invalida.\n");
+    return 1;
+}
+if((v = (int *)malloc(cant * sizeof(int))) == NULL)
+{
+    fprintf(stderr, "ERROR - sin memoria.\n");
+    return 1;
+}
+/* ... v[0] .. v[cant - 1] se usan como en un arreglo ... */
+free(v);
+```
+
+<h2 id="vector">El TDA Vector en dos implementaciones</h2>
+
+El ejercicio R.1 pide el mismo TDA dos veces. El truco está en que el `.h` es uno solo: el `main` llama a las primitivas y no se entera de cuál implementación hay debajo.
+
+| Primitiva | Estática | Dinámica |
+|---|---|---|
+| crear | pone la cantidad en 0 (la capacidad no puede pasar del arreglo) | `malloc` de la capacidad pedida; puede fallar |
+| lleno, vacío, insertar en orden, ver, eliminar | **iguales**: `v->datos[i]` funciona con arreglo y con puntero | |
+| destruir | pone la cantidad en 0 | `free` y cantidad en 0 |
+
+La explicación completa del TDA (qué es, TDA vs. estructura de datos, el código del apunte) está en la [Unidad 1](../u1-tda/#vector).
+
+<h2 id="punteros-funcion">Punteros a función</h2>
+
+El nombre de una función es su dirección. Una variable o un parámetro puede guardarla y llamarla después: así una función recibe **qué hacer** como argumento.
+
+```c
+typedef int (*tOperacion)(double, double, double *);
+
+int dividir(double a, double b, double *res)
+{
+    if(b == 0)
+    {
+        return ERR_DIV_CERO;
+    }
+    *res = a / b;
+    return TODO_OK;
+}
+
+int calcular(double op1, double op2, double *res, tOperacion operacion)
+{
+    if(operacion == NULL || res == NULL)
+    {
+        return ERR_OPERACION;
+    }
+    return operacion(op1, op2, res);
+}
+
+/* uso: rc = calcular(9, 2, &res, dividir); */
+```
+
+Dos decisiones de diseño que pide el R.2: todas las operaciones tienen **la misma firma**, y el resultado vuelve **por un puntero** para que el retorno quede libre para el código de error.
+
+<h2 id="genericas">Funciones genéricas con void *</h2>
+
+Un `void *` es una dirección sin tipo. Con él, una función puede guardar o mover datos de cualquier tipo si además recibe **cuántos bytes** ocupan, y se los copia con `memcpy`. Es lo que hacen todas las primitivas de pila, cola, lista y árbol de la materia.
+
+Lo que la función genérica no sabe hacer con bytes, lo recibe como puntero a función: comparar (para ordenar o buscar), mostrar, trozar una línea de texto…
+
+```c
+/* la posición i de un vector genérico */
+#define POS(V, I)   ((char *)(V)->datos + (I) * (V)->tamElem)
+
+int insertarEnOrdenGen(tVectorGen *v, const void *elem, tComparar cmp)
+{
+    int i;
+
+    if(vectorGenLleno(v))
+    {
+        return FALSO;
+    }
+    i = 0;
+    while(i < v->cantElem && cmp(POS(v, i), elem) < 0)
+    {
+        i++;
+    }
+    memmove(POS(v, i + 1), POS(v, i), (v->cantElem - i) * v->tamElem);
+    memcpy(POS(v, i), elem, v->tamElem);
+    v->cantElem++;
+    return VERDADERO;
+}
+```
+
+Se usa `char *` para la aritmética porque sumar a un `void *` no es C estándar. Cada tipo aporta su comparación con la firma genérica:
+
+```c
+int compararEnteros(const void *a, const void *b)
+{
+    return *(const int *)a - *(const int *)b;
+}
+```
+
+<h2 id="texto">Archivos de texto y trozado</h2>
+
+En un archivo de texto con **campos de longitud variable** cada registro es una línea y los campos van separados por un carácter elegido al diseñar (en el apunte, `|`). Se lee con `fgets` y se convierte con `sscanf`.
+
+El apunte de archivos trocea la línea **de derecha a izquierda**:
+
+1. Buscar el `'\n'` y reemplazarlo por `'\0'`.
+2. Buscar el último separador con `strrchr`.
+3. Leer el campo desde la posición siguiente al separador.
+4. Poner `'\0'` en el separador y repetir hasta que quede el primer campo.
+
+```c
+int trozarPersona(char *linea, tPersona *per)
+{
+    char   *aux;
+
+    if((aux = strrchr(linea, '\n')) != NULL)
+    {
+        *aux = '\0';
+    }
+    if((aux = strrchr(linea, '|')) == NULL || sscanf(aux + 1, "%d", &per->edad) != 1)
+    {
+        return ERR_LINEA;
+    }
+    *aux = '\0';
+    if((aux = strrchr(linea, '|')) == NULL || strlen(aux + 1) >= TAM_NOMBRE)
+    {
+        return ERR_LINEA;
+    }
+    strcpy(per->nombre, aux + 1);
+    *aux = '\0';
+    if(sscanf(linea, "%ld", &per->dni) != 1)
+    {
+        return ERR_LINEA;
+    }
+    return TODO_OK;
+}
+```
+
+Para escribir se usa `fprintf(pf, "%ld|%s|%d\n", ...)`, la inversa del trozado.
+
+<h2 id="binarios">Archivos binarios</h2>
+
+En un binario cada registro se guarda **tal como está en memoria**: ocupa exactamente `sizeof` del tipo y no hay que trozar nada.
+
+| Función | Uso |
+|---|---|
+| `fwrite(&reg, sizeof(reg), 1, pf)` | graba un registro |
+| `fread(&reg, sizeof(reg), 1, pf)` | lee un registro |
+| `fseek(pf, desplazamiento, desde)` | se para en un byte (`SEEK_SET`, `SEEK_CUR`, `SEEK_END`) |
+| `ftell(pf)` | dice en qué byte está |
+
+La lectura secuencial del apunte: un `fread` antes del ciclo y otro al final de cada vuelta, mientras no sea `feof`. Y como cada registro mide lo mismo, la cantidad sale de los bytes del archivo:
+
+```c
+fseek(pf, 0L, SEEK_END);
+bytes = ftell(pf);
+if(bytes % tamElem != 0)
+{
+    /* el archivo no es de registros de ese tamaño */
+}
+cantidad = bytes / tamElem;
+fseek(pf, 0L, SEEK_SET);
+```
+
+<h2 id="recursividad">Recursividad básica</h2>
+
+Una función es recursiva cuando se llama a sí misma para resolver una parte más chica del problema. Toda función recursiva necesita:
+
+- **Caso base**: la condición en la que deja de llamarse y devuelve un valor (el factorial de 0 es 1). Sin él, la recursión no termina.
+- **Caso recursivo**: la llamada con un problema **más chico**, que se acerca al caso base (`n * factorial(n - 1)`).
+
+Con cadenas, el caso base suele ser la cadena vacía y el recursivo trabaja con el primer carácter y llama con `s + 1`. Si la llamada va **antes** de mostrar, lo pendiente se muestra al volver: sale al revés.
+
+```c
+void mostrarCaracteresInverso(const char *s)
+{
+    if(*s == '\0')
+    {
+        return;
+    }
+    mostrarCaracteresInverso(s + 1);
+    printf("'%c' ", *s);
+}
+```
+
+Cuando la recursión necesita un dato extra que el usuario no debería pasar (un contador, un largo), se usa una **función envoltorio**: la que llama el usuario prepara ese dato y arranca la recursiva. El tema completo está en la Unidad 5.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="No controlar el resultado de malloc"
+  mal={`v->datos = malloc(cap * sizeof(int));\nv->capacidad = cap;\nreturn VERDADERO;`}
+  bien={`if((v->datos = malloc(cap * sizeof(int))) == NULL)\n{\n    return FALSO;\n}\nv->capacidad = cap;\nreturn VERDADERO;`}>
+  Si no hay memoria, `malloc` devuelve `NULL` y la primera escritura rompe el programa. La primitiva tiene que poder avisar.
+</Comparacion>
+
+<Comparacion
+  titulo="Aritmética sobre void *"
+  mal={`memcpy(v->datos + i * v->tamElem, elem, v->tamElem);`}
+  bien={`memcpy((char *)v->datos + i * v->tamElem, elem, v->tamElem);`}>
+  Sumar a un `void *` es una extensión de gcc, no C estándar (con `-pedantic` da error). Con `char *` cada unidad es un byte.
+</Comparacion>
+
+<Comparacion
+  titulo="Controlar el fin de archivo antes de leer"
+  mal={`while(!feof(pf))\n{\n    fread(&reg, sizeof(reg), 1, pf);\n    procesar(&reg);\n}`}
+  bien={`fread(&reg, sizeof(reg), 1, pf);\nwhile(!feof(pf))\n{\n    procesar(&reg);\n    fread(&reg, sizeof(reg), 1, pf);\n}`}>
+  `feof` se entera del final recién cuando una lectura falla: con el primer ciclo, el último registro se procesa dos veces.
+</Comparacion>
+
+<Comparacion
+  titulo="Recursión sin acercarse al caso base"
+  mal={`unsigned long factorial(int n)\n{\n    if(n == 0)\n    {\n        return 1;\n    }\n    return n * factorial(n);\n}`}
+  bien={`unsigned long factorial(int n)\n{\n    if(n == 0)\n    {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}`}>
+  Si la llamada no achica el problema, nunca llega al caso base: la pila de llamadas se desborda. Y con un negativo tampoco llega: hay que controlarlo antes.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="En el TDA Vector, ¿qué primitivas cambian entre la versión estática y la dinámica?" opciones={['Todas', 'Solo crear y destruir', 'Solo insertar en orden']} correcta={1}>
+  Crear reserva (o no) la memoria y destruir la libera (o no). Las demás usan `v->datos[i]`, que se escribe igual con un arreglo y con un puntero.
+</Pregunta>
+
+<Pregunta pregunta="calcular tiene que avisar la división por cero. ¿Por dónde conviene devolver el resultado?" opciones={['Por el retorno', 'Por un parámetro puntero, y el retorno queda para el código de error', 'Por una variable global']} correcta={1}>
+  Cualquier `double` puede ser un resultado válido, así que no hay un valor de retorno que sirva como error. El puntero separa las dos cosas.
+</Pregunta>
+
+<Pregunta pregunta="Para cargar registros de cualquier tipo desde un archivo de texto, ¿qué necesita la función además del nombre del archivo?" opciones={['Nada más', 'El tamaño del registro, una función para trozar la línea y otra para comparar', 'Solo el tamaño del registro']} correcta={1}>
+  Con el tamaño reserva y copia; con trozar convierte el texto en el dato; con comparar lo ubica en orden. En el binario, en cambio, no hace falta trozar.
+</Pregunta>
+
+<Pregunta pregunta="Un archivo binario de tPersona mide 120 bytes y sizeof(tPersona) es 48. ¿Qué pasa?" opciones={['Tiene 2 personas y media', 'No es un archivo de tPersona (o está dañado)', 'Tiene 3 personas']} correcta={1}>
+  En un binario cada registro ocupa exactamente `sizeof` del tipo: los bytes tienen que ser múltiplo. 120 no es múltiplo de 48.
+</Pregunta>
+
+<Pregunta pregunta="En mostrarCaracteresInverso, ¿por qué sale 'a' 'l' 'o' 'H' para Hola?" opciones={['Porque recorre desde el final', 'Porque cada llamada muestra su carácter recién cuando vuelve la llamada con el resto', 'Porque usa strlen']} correcta={1}>
+  Las llamadas avanzan hasta la cadena vacía sin mostrar nada; al volver, cada una muestra su carácter, empezando por la última.
+</Pregunta>

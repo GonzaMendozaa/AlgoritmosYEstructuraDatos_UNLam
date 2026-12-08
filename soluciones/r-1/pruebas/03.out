@@ -1,0 +1,9 @@
+crearVector(2): vacio 1, lleno 0
+(0) 
+ver [0]: posicion invalida
+eliminar [0]: posicion invalida
+insertar 7: ok
+insertar 7: ok
+insertar 8: vector lleno
+(2) 7 7 
+destruirVector: vacio 1
