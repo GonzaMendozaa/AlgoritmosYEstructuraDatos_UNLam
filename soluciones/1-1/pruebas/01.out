@@ -1,0 +1,10 @@
+1/2 y 1/3: suma 5/6, producto 1/6, la primera es mayor
+1/2 y -1/2: suma 0, producto -1/4, la primera es mayor
+-3/4 y 3/4: suma 0, producto -9/16, la primera es menor
+5/0 y 1/2: denominador cero, no se crea la fraccion
+7/3 y 3/4: suma 37/12, producto 7/4, la primera es mayor
+10:30:00 + 90 s = 10:31:30 (de una a otra pasan 90 s)
+23:59:30 + 45 s = 00:00:15 (de una a otra pasan 45 s)
+00:00:10 + -20 s = 23:59:50 (de una a otra pasan 86380 s)
+25:0:0: hora invalida
+12:00:00 + 86400 s = 12:00:00 (de una a otra pasan 0 s)

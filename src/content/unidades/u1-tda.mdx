@@ -3,7 +3,283 @@ numero: 1
 titulo: TDA y tipos recursivos de datos
 corto: TDA
 semanas: "1"
-resumen: Concepto de TDA, memoria dinámica, funciones genéricas con void*, tipo recursivo de datos y nodo.
-borrador: true
-secciones: []
+resumen: Concepto de TDA, TDA vs. estructura de datos, el TDA Vector estático y dinámico, tipo recursivo de datos y nodo.
+secciones:
+  - { id: que-es, titulo: Qué es un TDA }
+  - { id: tda-vs-ed, titulo: TDA vs. estructura de datos }
+  - { id: vector, titulo: Ejemplo del apunte, el TDA Vector }
+  - { id: vector-dinamico, titulo: El mismo TDA en memoria dinámica }
+  - { id: recursivo, titulo: Tipo recursivo de datos }
+  - { id: nodo, titulo: El nodo y cómo se enlaza }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
 ---
+import DiagramaNodos from '../../components/DiagramaNodos.astro';
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo de la unidad (guía 2026): comprender el concepto y uso de un TDA, y el de un tipo de dato recursivo: en qué casos se utilizan, sus ventajas y sus desventajas.</p>
+
+<h2 id="que-es">Qué es un TDA</h2>
+
+Un **Tipo de Dato Abstracto** es una abstracción que especifica un conjunto de valores y un conjunto de operaciones (las **primitivas**) que se pueden realizar sobre esos valores. Lo que lo distingue es que **oculta cómo están implementados los datos** y solo muestra qué operaciones se pueden hacer y cómo se comportan.
+
+La idea del apunte de la cátedra es separar la **interfaz** (qué se puede hacer, el `.h`) de la **implementación** (cómo se hace, el `.c`). Quien usa el TDA se concentra en qué hacen los datos, no en cómo se guardan.
+
+| Característica | Qué significa |
+|---|---|
+| Abstracción | Se definen los datos y las operaciones sin mostrar los detalles internos. |
+| Encapsulamiento | Datos y operaciones quedan dentro de una interfaz bien definida: no se accede a los datos por otro camino, y así se mantienen coherentes. |
+| Independencia de implementación | La implementación puede cambiar sin afectar a quien usa el TDA por su interfaz. |
+| Reutilización | Distintas implementaciones dan las mismas operaciones, y el mismo TDA sirve para muchos problemas. |
+
+Ejemplos que se ven en la materia: **pila** (acceso solo al último agregado, LIFO), **cola** (acceso solo al más antiguo, FIFO), **lista enlazada** (cada elemento vinculado al siguiente) y **árbol** (estructura jerárquica).
+
+<h2 id="tda-vs-ed">TDA vs. estructura de datos</h2>
+
+| | TDA | Estructura de datos |
+|---|---|---|
+| Se enfoca en | el **comportamiento lógico** de los datos | la **organización física** en memoria |
+| Pregunta | ¿qué se puede hacer y qué resultado da? | ¿cómo se guarda y cómo se implementa cada operación? |
+| Ejemplo: cola | el primero que entra es el primero que sale, solo se ve el primero, siete primitivas | ¿estática (vector circular) o dinámica (nodos)? De eso depende la gestión de memoria |
+
+<h2 id="vector">Ejemplo del apunte, el TDA Vector</h2>
+
+El requerimiento: guardar un conjunto de enteros de manera que **queden ordenados a medida que se insertan**, poder mostrarlos, extraer un elemento y saber cuántos hay.
+
+**Desde el TDA**, el problema se resuelve invocando las primitivas en el orden correcto: crear el vector, insertar, mostrar… No importa cómo está hecho (pudo haberlo hecho otro equipo). Las primitivas son: crear vector, vector vacío, vector lleno, insertar en orden, destruir vector, eliminar elemento, mostrar vector y ver cantidad de elementos insertados.
+
+**Desde la estructura de datos**, hay que decidir cómo se implementa: memoria estática o dinámica, arreglo o lista enlazada. El apunte lo implementa sobre un arreglo estático:
+
+```c
+/* vector.h */
+#define MAX_SIZE    5
+#define VERDADERO   1
+#define FALSO       0
+#define ERROR       -1
+
+typedef struct
+{
+    int datos[MAX_SIZE];
+    int elementosInsertados;
+} tVector;
+
+void crearVector(tVector *v);
+int vectorVacio(const tVector *v);
+int vectorLleno(const tVector *v);
+int verCantidadElementos(const tVector *v);
+int insertarEnOrden(tVector *v, int elemento);
+void destruirVector(tVector *v);
+int eliminarElemento(tVector *v, int n, int *elemento);
+void mostrarVector(const tVector *v);
+```
+
+La primitiva que hace el trabajo es `insertarEnOrden`: busca la posición, corre los mayores un lugar a la derecha y deja el nuevo en el hueco.
+
+```c
+int insertarEnOrden(tVector *v, int elemento)
+{
+    int i;
+    int j;
+
+    if(vectorLleno(v))
+    {
+        return FALSO;
+    }
+    i = 0;
+    while(i < v->elementosInsertados && v->datos[i] < elemento)
+    {
+        i++;
+    }
+    for(j = v->elementosInsertados; j > i; j--)
+    {
+        v->datos[j] = v->datos[j - 1];
+    }
+    v->datos[i] = elemento;
+    v->elementosInsertados++;
+    return VERDADERO;
+}
+
+int eliminarElemento(tVector *v, int n, int *elemento)
+{
+    int i;
+
+    if(n < 0 || n >= v->elementosInsertados)
+    {
+        return ERROR;   /* n no es una posición válida */
+    }
+    *elemento = v->datos[n];
+    for(i = n; i < v->elementosInsertados - 1; i++)
+    {
+        v->datos[i] = v->datos[i + 1];
+    }
+    v->elementosInsertados--;
+    return VERDADERO;
+}
+```
+
+Las preguntas que deja el apunte:
+
+- **¿Por qué se pasa `&v` a `crearVector`?** Porque la primitiva tiene que modificar la variable del `main`. En C los argumentos se pasan por valor: si se pasara `v`, se inicializaría una copia.
+- **¿Qué cambia si el elemento fuera un `tPersona`?** La comparación (`<` no sirve para estructuras) y la copia. Ahí aparecen las primitivas genéricas con `void *`, tamaño en bytes y una función de comparación, como en la pila y la cola.
+- **`eliminarElemento` devuelve el dato por el tercer parámetro**, un puntero: el valor de retorno queda libre para indicar si se pudo.
+- **Destruir el vector estático** es solo poner `elementosInsertados` en 0. Si estuviera en memoria dinámica, habría que liberar lo reservado.
+
+<h2 id="vector-dinamico">El mismo TDA en memoria dinámica</h2>
+
+Es el ejercicio que propone el apunte. Cambia la estructura de datos, **no** la forma de usar el TDA: el `main` sigue llamando a las mismas primitivas (solo `crearVector` recibe la capacidad y puede fallar).
+
+```c
+typedef struct
+{
+    int    *datos;              /* ahora es un puntero: el vector se pide con malloc */
+    int     capacidad;
+    int     elementosInsertados;
+} tVector;
+
+int crearVector(tVector *v, int capacidad)
+{
+    v->datos = (int *)malloc(capacidad * sizeof(int));
+    if(v->datos == NULL)
+    {
+        v->capacidad = 0;
+        v->elementosInsertados = 0;
+        return FALSO;
+    }
+    v->capacidad = capacidad;
+    v->elementosInsertados = 0;
+    return VERDADERO;
+}
+
+int vectorLleno(const tVector *v)
+{
+    return v->elementosInsertados == v->capacidad;
+}
+
+void destruirVector(tVector *v)
+{
+    free(v->datos);             /* ahora sí hay recursos que liberar */
+    v->datos = NULL;
+    v->capacidad = 0;
+    v->elementosInsertados = 0;
+}
+```
+
+`insertarEnOrden`, `eliminarElemento` y `mostrarVector` quedan **iguales**: `v->datos[i]` funciona igual con un arreglo que con un puntero a memoria reservada. Esa es la independencia de implementación.
+
+<h2 id="recursivo">Tipo recursivo de datos</h2>
+
+Un tipo es **recursivo** cuando en su propia definición aparece un puntero a un dato del mismo tipo. El caso más simple es el nodo de una lista:
+
+```c
+typedef struct sNodo
+{
+    void           *info;       /* la información (una copia, de cualquier tipo) */
+    unsigned        tamInfo;    /* cuántos bytes ocupa                           */
+    struct sNodo   *sig;        /* el siguiente nodo: el mismo tipo              */
+} tNodo;
+typedef tNodo *tLista;
+```
+
+Hace falta el nombre `struct sNodo` porque el `typedef` todavía no terminó cuando se declara `sig`. Y `sig` tiene que ser un **puntero**: un `struct` no puede contenerse a sí mismo (ocuparía infinitos bytes), pero sí la dirección de otro igual.
+
+La definición se lee en forma recursiva: **una lista es vacía (`NULL`) o es un nodo seguido de otra lista**. Por eso las primitivas se pueden escribir con un caso base (la lista vacía) y un caso recursivo (el primero y el resto, `&(*p)->sig`).
+
+| Ventajas | Desventajas |
+|---|---|
+| Crece y se achica en ejecución: no hay que fijar un máximo | Cada nodo gasta memoria extra en punteros |
+| Insertar o sacar no corre elementos: solo cambia enlaces | No hay acceso directo por posición: hay que recorrer |
+| Representa estructuras que no son lineales (árboles) | Más cuidado: cada `malloc` necesita su `free` |
+
+<h2 id="nodo">El nodo y cómo se enlaza</h2>
+
+Los nodos **no están contiguos** en memoria: cada uno se reserva con `malloc` donde haya lugar. Lo único que los une es el campo `sig`. La lista es solo un puntero al primero, y el último apunta a `NULL`.
+
+<DiagramaNodos tipo="lista" valores={[10, 20, 30]} rotulo="Lista simplemente enlazada: cada nodo guarda la dirección del siguiente" />
+
+Crear un nodo es un **doble `malloc`** (el nodo y la información), igual que en la pila dinámica:
+
+```c
+tNodo *crearNodo(const void *d, unsigned cantBytes)
+{
+    tNodo   *nue;
+
+    if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL ||
+       (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return NULL;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    nue->sig = NULL;
+    return nue;
+}
+```
+
+Para llegar a cada parte, con `tNodo *nodo` y una lista `tLista *p`:
+
+| Quiero | Expresión |
+|---|---|
+| el primer nodo | `*p` |
+| la información del primero, como `int` | `*(int *)(*p)->info` |
+| un campo de un `tPersona` guardado | `((tPersona *)nodo->info)->edad` |
+| el siguiente del primero | `(*p)->sig` |
+| avanzar un puntero a puntero | `p = &(*p)->sig;` |
+| avanzar un puntero auxiliar | `act = act->sig;` |
+
+Con un nodo de **dos** enlaces (`izq` y `der`) se arma un árbol binario: es el mismo tipo recursivo con dos "restos" en lugar de uno.
+
+<DiagramaNodos tipo="arbol" valores={[50, 30, 70, 20, 40, 60, 80]} rotulo="Árbol binario de búsqueda: izq | info | der. Menores a la izquierda, mayores a la derecha" />
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Tocar los campos del TDA desde el main"
+  mal={`tVector v;\ncrearVector(&v);\nv.datos[0] = 99;\nv.elementosInsertados++;`}
+  bien={`tVector v;\ncrearVector(&v);\nif(!vectorLleno(&v))\n{\n    insertarEnOrden(&v, 99);\n}`}>
+  El `main` que toca los campos deja de funcionar cuando cambia la implementación, y puede romper las reglas del TDA (acá, el orden).
+</Comparacion>
+
+<Comparacion
+  titulo="Pasar el TDA por valor a una primitiva que lo modifica"
+  mal={`void crearVector(tVector v)\n{\n    v.elementosInsertados = 0;\n}`}
+  bien={`void crearVector(tVector *v)\n{\n    v->elementosInsertados = 0;\n}`}>
+  Por valor se modifica una copia que desaparece al volver. Las primitivas reciben un puntero (y `const` si solo consultan).
+</Comparacion>
+
+<Comparacion
+  titulo="Un solo malloc para el nodo"
+  mal={`tNodo *nue = malloc(sizeof(tNodo));\nmemcpy(nue->info, d, cantBytes);`}
+  bien={`if((nue = malloc(sizeof(tNodo))) == NULL ||\n   (nue->info = malloc(cantBytes)) == NULL)\n{\n    free(nue);\n    return NULL;\n}\nmemcpy(nue->info, d, cantBytes);`}>
+  `nue->info` es un puntero sin inicializar: hay que reservar la memoria del dato. Y si la segunda reserva falla, se libera la primera.
+</Comparacion>
+
+<Comparacion
+  titulo="Avanzar después de liberar"
+  mal={`while(*p)\n{\n    free((*p)->info);\n    free(*p);\n    *p = (*p)->sig;\n}`}
+  bien={`while(*p)\n{\n    aux = *p;\n    *p = aux->sig;\n    free(aux->info);\n    free(aux);\n}`}>
+  Después del `free` el nodo ya no es tuyo: leer su `sig` es comportamiento indefinido. Primero se guarda y se avanza, después se libera.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Qué diferencia a un TDA de una estructura de datos?" opciones={['El TDA es más rápido', 'El TDA describe el comportamiento; la estructura, cómo se organiza en memoria', 'Son lo mismo con distinto nombre']} correcta={1}>
+  El TDA dice qué se puede hacer y qué resultado da; la estructura de datos decide cómo se guarda y cómo se implementa cada primitiva.
+</Pregunta>
+
+<Pregunta pregunta="Se pasa el TDA Vector a memoria dinámica. ¿Qué primitiva tiene que cambiar sí o sí?" opciones={['mostrarVector', 'insertarEnOrden', 'destruirVector']} correcta={2}>
+  Ahora hay memoria reservada que liberar con `free`. Las que recorren `v->datos[i]` quedan igual.
+</Pregunta>
+
+<Pregunta pregunta="¿Por qué sig es un puntero a struct sNodo y no un struct sNodo?" opciones={['Por costumbre', 'Porque un struct no puede contenerse a sí mismo: ocuparía infinitos bytes', 'Porque malloc solo devuelve punteros']} correcta={1}>
+  Un nodo dentro de otro nodo dentro de otro… no tiene tamaño finito. La dirección de otro nodo sí: es un puntero.
+</Pregunta>
+
+<Pregunta pregunta="Con tLista *p apuntando a una lista no vacía, ¿cómo se llama al 'resto' de la lista en una función recursiva?" opciones={['p + 1', '&(*p)->sig', '(*p)->sig->sig']} correcta={1}>
+  El resto es la lista que empieza en el campo `sig` del primero. Como la función recibe un puntero a lista, se pasa su dirección.
+</Pregunta>
+
+<Pregunta pregunta="¿Sirve el nodo de la lista (un solo sig) para un árbol binario?" opciones={['Sí, igual', 'No: cada nodo necesita dos enlaces, izq y der', 'Sí, si se usa recursividad']} correcta={1}>
+  Cada nodo del árbol puede tener dos hijos, así que necesita dos punteros. El resto (doble malloc, enlazar guardando direcciones) es igual.
+</Pregunta>

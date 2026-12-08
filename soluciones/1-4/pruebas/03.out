@@ -1,0 +1,4 @@
+1) puntero auxiliar:   5 -1 9 3 3 
+2) puntero a puntero:  5 -1 9 3 3 
+3) recursivo:          5 -1 9 3 3 
+Lista liberada: lista == NULL

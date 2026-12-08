@@ -1,0 +1,6 @@
+nodo->tamInfo            = 24 bytes (sizeof(tPersona) = 24)
+pInfo->nombre            = Carla
+pInfo->edad              = 19
+((tPersona *)nodo->info)->edad = 19 (lo mismo sin variable auxiliar)
+nodo->sig == NULL        : 1
+Destruido el primero; su copia: Carla, 19

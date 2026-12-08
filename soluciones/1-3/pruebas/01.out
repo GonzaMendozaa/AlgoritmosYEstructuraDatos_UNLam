@@ -1,0 +1,8 @@
+nodo->tamInfo            = 24 bytes (sizeof(tPersona) = 24)
+pInfo->nombre            = Ana
+pInfo->edad              = 21
+((tPersona *)nodo->info)->edad = 21 (lo mismo sin variable auxiliar)
+nodo->sig == NULL        : 1
+Enlazado. ((tPersona *)nodo->sig->info)->nombre = Bruno
+Destruido el segundo; su copia: Bruno, 34
+Destruido el primero; su copia: Ana, 21

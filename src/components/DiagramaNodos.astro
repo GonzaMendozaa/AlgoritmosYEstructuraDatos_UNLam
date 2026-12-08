@@ -1,0 +1,64 @@
+---
+// Diagrama estático de nodos enlazados: una lista (info | sig) o un árbol (izq | info | der).
+interface Props { tipo?: 'lista' | 'arbol'; valores?: number[]; rotulo?: string }
+const { tipo = 'lista', valores = tipo === 'lista' ? [10, 20, 30] : [50, 30, 70, 20, 40], rotulo } = Astro.props;
+
+// Árbol: posiciones fijas para hasta 7 nodos completos (nivel 0, 1, 2)
+const W = 560, NH = 30, NW = 96;
+const pos = [[W / 2, 34], [W / 4, 104], [(3 * W) / 4, 104], [W / 8, 174], [(3 * W) / 8, 174], [(5 * W) / 8, 174], [(7 * W) / 8, 174]];
+const nodos = valores.slice(0, 7).map((v, i) => ({ v, x: pos[i][0], y: pos[i][1], i }));
+---
+<figure class="diagrama-nodos">
+  {tipo === 'lista' ? (
+    <div class="fila" role="img" aria-label={`Lista con ${valores.join(', ')}`}>
+      <div class="cabeza"><span class="rot">lista</span><span class="celda ptr">●</span></div>
+      {valores.map((v) => (
+        <>
+          <span class="flecha" aria-hidden="true"></span>
+          <div class="nodo"><span class="celda info">{v}</span><span class="celda ptr">●</span></div>
+        </>
+      ))}
+      <span class="flecha" aria-hidden="true"></span>
+      <span class="nulo">NULL</span>
+    </div>
+  ) : (
+    <svg viewBox={`0 0 ${W} 214`} role="img" aria-label={`Árbol con ${valores.join(', ')}`}>
+      {nodos.filter((n) => n.i > 0).map((n) => {
+        const p = nodos[Math.floor((n.i - 1) / 2)];
+        const izq = n.i % 2 === 1;
+        return <line class="enlace" x1={p.x + (izq ? -NW / 2 + 12 : NW / 2 - 12)} y1={p.y + NH / 2} x2={n.x} y2={n.y - NH / 2} />;
+      })}
+      {nodos.map((n) => (
+        <g transform={`translate(${n.x - NW / 2} ${n.y - NH / 2})`} class={n.i === 0 ? 'raiz' : ''}>
+          <rect width={NW} height={NH} rx="3" />
+          <line x1="24" y1="0" x2="24" y2={NH} /><line x1={NW - 24} y1="0" x2={NW - 24} y2={NH} />
+          <circle cx="12" cy={NH / 2} r="3" /><circle cx={NW - 12} cy={NH / 2} r="3" />
+          <text x={NW / 2} y={NH / 2 + 5}>{n.v}</text>
+        </g>
+      ))}
+    </svg>
+  )}
+  {rotulo && <figcaption class="rotulo">{rotulo}</figcaption>}
+</figure>
+<style>
+  .diagrama-nodos { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); overflow-x: auto; }
+  .fila { display: flex; align-items: center; gap: 0; font-family: var(--mono, 'Geist Mono Variable', monospace); font-size: 0.9rem; min-width: max-content; padding-top: 1.1rem; }
+  .cabeza { position: relative; }
+  .rot { position: absolute; bottom: calc(100% + 0.3rem); left: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-suave, #666); }
+  .nodo { display: flex; border: 1.5px solid var(--texto); border-radius: 3px; }
+  .celda { display: inline-flex; align-items: center; justify-content: center; height: 2.2rem; min-width: 2.2rem; padding: 0 0.6rem; }
+  .cabeza .celda { border: 1.5px solid var(--texto); border-radius: 3px; }
+  .info { border-right: 1.5px solid var(--texto); font-weight: 600; }
+  .ptr { color: var(--senal); font-size: 0.7rem; }
+  .flecha { width: 2.2rem; height: 1.5px; background: var(--texto); position: relative; }
+  .flecha::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--texto); border-right: 0; }
+  .nulo { font-size: 0.8rem; padding-left: 0.5rem; color: var(--texto-suave, #666); }
+  svg { width: 100%; max-width: 560px; display: block; margin: 0 auto; font-family: var(--mono, 'Geist Mono Variable', monospace); }
+  svg rect { fill: var(--fondo); stroke: var(--texto); stroke-width: 1.5; }
+  svg g line { stroke: var(--texto); stroke-width: 1.5; }
+  svg .raiz rect { stroke: var(--senal); stroke-width: 2; }
+  svg circle { fill: var(--senal); }
+  svg text { fill: var(--texto); text-anchor: middle; font-size: 14px; font-weight: 600; }
+  .enlace { stroke: var(--texto); stroke-width: 1.5; }
+  figcaption { margin-top: 0.75rem; }
+</style>

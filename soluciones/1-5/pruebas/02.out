@@ -1,0 +1,9 @@
+En orden:  -10--20--30--40-
+Pre orden: -10--20--30--40-
+Pos orden: -40--30--20--10-
+Con forma (girar la hoja 90 grados a la derecha):
+         - 40-
+      - 30-
+   - 20-
+- 10-
+Arbol vaciado: arbol == NULL
