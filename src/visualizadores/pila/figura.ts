@@ -58,7 +58,7 @@ interface Plato {
   valor: number;
 }
 
-export function crearFiguraPila(raiz: HTMLElement, reducido: boolean): VistaConceptual {
+export function crearFiguraPila(raiz: HTMLElement, reducido: boolean, opciones: { fig?: string; pista?: string } = {}): VistaConceptual {
   const P = k.fitProjection(
     [
       ...k.boxCorners(BASE, -BASE_H - PATA_H, 0),
@@ -240,9 +240,9 @@ export function crearFiguraPila(raiz: HTMLElement, reducido: boolean): VistaConc
     <figure class="iso-figure fig-pila">
       <div class="iso-plate">
         <div class="iso-plate-corners" aria-hidden="true">
-          <span class="iso-plate-corner" data-corner="fig">Fig 2.1</span>
+          <span class="iso-plate-corner" data-corner="fig">${opciones.fig ?? 'Fig 2.1'}</span>
           <span class="iso-plate-corner" data-corner="title">Pila · LIFO</span>
-          <span class="iso-plate-corner" data-corner="hint">Usá los botones de arriba</span>
+          <span class="iso-plate-corner" data-corner="hint">${opciones.pista ?? 'Usá los botones de arriba'}</span>
           <span class="iso-plate-corner" data-corner="readout" data-readout></span>
         </div>
         <div class="iso-stage">${svg}</div>

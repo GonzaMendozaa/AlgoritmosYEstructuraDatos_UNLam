@@ -192,7 +192,7 @@ import '../lib/iso/iso.css';
   .viz-pila { padding: 0; overflow: hidden; margin: 1.2rem 0 2rem; }
   .controles { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.8rem 1rem; border-bottom: 1px solid var(--borde); background: var(--superficie-2); }
   .controles label { font-size: 0.85rem; color: var(--texto-suave); display: flex; gap: 0.4rem; align-items: center; }
-  .valor { width: 5rem; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--borde-fuerte); border-radius: 8px; }
+  .valor { width: 5rem; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); }
   .controles .boton { font-family: var(--mono); font-size: 0.8rem; padding: 0.35rem 0.6rem; }
   .separador { flex: 1; }
   .conceptual { padding: 1rem; border-bottom: 1px solid var(--borde); }
@@ -218,7 +218,7 @@ import '../lib/iso/iso.css';
   .codigo :global(.ln.activa) { background: var(--codigo-linea); color: #fff; }
 
   .memoria :global(.tira) { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; margin-top: 0.4rem; }
-  .memoria :global(.celda) { position: relative; height: 54px; border: 1px solid var(--borde); border-radius: 5px; background: var(--superficie); display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: var(--mono); font-size: 0.72rem; transition: background-color 200ms ease-out; }
+  .memoria :global(.celda) { position: relative; height: 54px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: var(--mono); font-size: 0.72rem; transition: background-color 200ms ease-out; }
   .memoria :global(.celda .idx) { position: absolute; top: 2px; left: 4px; font-size: 0.6rem; color: var(--texto-suave); }
   .memoria :global(.celda.dato) { background: #bdbdb8; font-weight: 700; }
   .memoria :global(.celda.tam) { background: #deded9; }
@@ -228,8 +228,8 @@ import '../lib/iso/iso.css';
   .memoria :global(.tira + p) { margin-top: 1.7rem; }
 
   .memoria :global(.cadena) { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
-  .memoria :global(.puntero) { border: 1.5px solid var(--acento); border-radius: 6px; padding: 0.3rem 0.5rem; font-family: var(--mono); font-size: 0.75rem; text-align: center; line-height: 1.3; }
-  .memoria :global(.nodo) { border: 1px solid var(--borde-fuerte); border-radius: 6px; background: var(--superficie); font-family: var(--mono); font-size: 0.72rem; overflow: hidden; }
+  .memoria :global(.puntero) { border: 1.5px solid var(--acento); border-radius: var(--radio); padding: 0.3rem 0.5rem; font-family: var(--mono); font-size: 0.75rem; text-align: center; line-height: 1.3; }
+  .memoria :global(.nodo) { border: 1px solid var(--borde-fuerte); border-radius: var(--radio); background: var(--superficie); font-family: var(--mono); font-size: 0.72rem; overflow: hidden; }
   .memoria :global(.nodo.aux) { outline: 2px solid var(--acento); }
   .memoria :global(.nodo .dir) { display: block; background: #e6e6e2; padding: 0.1rem 0.4rem; font-size: 0.65rem; }
   .memoria :global(.nodo .campos) { display: flex; flex-direction: column; padding: 0.2rem 0.4rem; }

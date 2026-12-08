@@ -36,7 +36,7 @@ const total = ejercicios.length;
 
   {grupos.map((g) => (
     <section class="grupo" data-unidad={g.unidad.data.numero}>
-      <h2>{g.unidad.data.numero === 0 ? 'Repaso' : `Unidad ${g.unidad.data.numero}`} · {g.unidad.data.corto}</h2>
+      <h2>{g.unidad.data.numero === 0 ? g.unidad.data.titulo : `Unidad ${g.unidad.data.numero} · ${g.unidad.data.corto}`}</h2>
       {g.ejercicios.length === 0 ? (
         <p class="pendiente">Los ejercicios de esta unidad se cargan en la próxima etapa.</p>
       ) : (

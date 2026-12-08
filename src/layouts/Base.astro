@@ -1,4 +1,6 @@
 ---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
 import { url } from '../lib/url';
 
@@ -31,8 +33,8 @@ const nav = [
     <header class="barra">
       <a class="logo" href={url('/')}>AEyD 3640</a>
       <nav aria-label="Principal">
-        {nav.map((n) => (
-          <a href={n.href} aria-current={seccion === n.id ? 'page' : undefined}>{n.texto}</a>
+        {nav.map((n, i) => (
+          <a href={n.href} aria-current={seccion === n.id ? 'page' : undefined}><span class="num">{String(i + 1).padStart(2, '0')}</span>{n.texto}</a>
         ))}
       </nav>
     </header>
@@ -41,7 +43,8 @@ const nav = [
     </main>
     {ancho === 'normal' && (
       <footer class="pie">
-        <p>Contenido basado exclusivamente en el material de la cátedra 3640 (UNLaM). Hecho para estudiar.</p>
+        <p>Algoritmos y Estructura de Datos · 3640 · UNLaM</p>
+        <p>Contenido basado solo en el material de la cátedra</p>
       </footer>
     )}
   </body>
