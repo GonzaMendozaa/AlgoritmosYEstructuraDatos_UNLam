@@ -81,7 +81,8 @@ function archivosDeComun(biblioteca: string) {
   import { EditorState } from '@codemirror/state';
   import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-  import { syntaxHighlighting, defaultHighlightStyle, indentUnit, bracketMatching } from '@codemirror/language';
+  import { syntaxHighlighting, HighlightStyle, indentUnit, bracketMatching } from '@codemirror/language';
+  import { tags as t } from '@lezer/highlight';
   import { cpp } from '@codemirror/lang-cpp';
   import { searchKeymap } from '@codemirror/search';
   import type { ResultadoEjecucion, ArchivoDatos } from '../compilador/motor';
@@ -124,9 +125,27 @@ function archivosDeComun(biblioteca: string) {
   }
 
   // ---------- Editor ----------
+  // Colores con variables CSS, así el editor sigue al tema claro u oscuro sin reconstruirse.
+  const resaltado = HighlightStyle.define([
+    { tag: [t.keyword, t.controlKeyword, t.operatorKeyword, t.modifier], color: 'var(--cm-clave)' },
+    { tag: [t.typeName, t.standard(t.typeName)], color: 'var(--cm-tipo)' },
+    { tag: [t.string, t.character], color: 'var(--cm-cadena)' },
+    { tag: [t.number, t.bool, t.null], color: 'var(--cm-numero)' },
+    { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--cm-comentario)', fontStyle: 'italic' },
+    { tag: [t.processingInstruction, t.meta], color: 'var(--cm-pre)' },
+    { tag: [t.function(t.variableName), t.definition(t.variableName)], color: 'var(--cm-funcion)' },
+  ]);
+  const temaEditor = EditorView.theme({
+    '&': { backgroundColor: 'var(--superficie)', color: 'var(--texto)' },
+    '.cm-gutters': { backgroundColor: 'var(--superficie-2)', color: 'var(--texto-suave)', borderRight: '1px solid var(--borde)' },
+    '.cm-activeLine': { backgroundColor: 'var(--tinte-1)' },
+    '.cm-activeLineGutter': { backgroundColor: 'var(--tinte-1)' },
+    '.cm-cursor': { borderLeftColor: 'var(--texto)' },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'var(--tinte-3) !important' },
+  });
   const extensiones = [
     lineNumbers(), history(), drawSelection(), highlightActiveLine(), bracketMatching(),
-    indentUnit.of('    '), cpp(), syntaxHighlighting(defaultHighlightStyle),
+    indentUnit.of('    '), cpp(), syntaxHighlighting(resaltado), temaEditor,
     keymap.of([
       { key: 'Mod-Enter', run: () => { ejecutar(); return true; } },
       indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap,
@@ -363,7 +382,7 @@ function archivosDeComun(biblioteca: string) {
   .titulo-proyecto { margin: 0 0 0.6rem; }
   .lista { list-style: none; margin: 0 0 0.5rem; padding: 0; }
   .lista :global(li) { display: flex; align-items: center; justify-content: space-between; border-radius: var(--radio); }
-  .lista :global(li.activo) { background: #e8e8e4; }
+  .lista :global(li.activo) { background: var(--tinte-1); }
   .archivos :global(.enlace) { font: inherit; background: none; border: 0; padding: 0.25rem 0.4rem; cursor: pointer; text-align: left; color: var(--texto); font-family: var(--mono); font-size: 0.85rem; }
   .archivos :global(.quitar) { background: none; border: 0; cursor: pointer; color: var(--texto-suave); font-size: 1rem; padding: 0 0.4rem; }
   .nuevo { display: flex; gap: 0.3rem; }

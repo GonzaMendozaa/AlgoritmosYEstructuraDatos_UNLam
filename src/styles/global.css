@@ -21,7 +21,70 @@
   --mono: 'Geist Mono Variable', 'DejaVu Sans Mono', Consolas, monospace;
   --ancho: 1200px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tinte-1: #e7e7e2;
+  --tinte-2: #deded9;
+  --tinte-3: #bdbdb8;
+  --velo: rgba(242, 242, 239, 0.97);
+  --display: var(--fuente);
+  --cm-clave: #7a3e9d; --cm-tipo: #1f6f8b; --cm-cadena: #a14a1a; --cm-numero: #1f7a46; --cm-comentario: #8a8a8f; --cm-pre: #c2410c; --cm-funcion: #18181a;
+  color-scheme: light;
 }
+
+@font-face {
+  font-family: 'Geist Pixel';
+  src: url('/AlgoritmosYEstructuraDatos_UNLam/fonts/GeistPixel-Square.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* Tema oscuro, más cerca de la referencia (Snitch): negro cálido, papel claro, naranja,
+   títulos y rótulos en una grotesca pixelada. */
+html[data-tema='oscuro'] {
+  --fondo: #12100f;
+  --superficie: #181615;
+  --superficie-2: #1e1c1a;
+  --borde: #2f2c29;
+  --borde-fuerte: #6f6d66;
+  --texto: #f2f1ec;
+  --texto-suave: #9a9a92;
+  --acento: #f06730;
+  --acento-texto: #12100f;
+  --senal: #f06730;
+  --codigo-fondo: #0b0a09;
+  --codigo-linea: #3a3532;
+  --ok: #5fd08f;
+  --error: #ff8a5c;
+  --tinte-1: #24211f;
+  --tinte-2: #2b2826;
+  --tinte-3: #4a4541;
+  --velo: rgba(18, 16, 15, 0.96);
+  --display: 'Geist Pixel', var(--fuente);
+  --cm-clave: #f0a070; --cm-tipo: #8fc8d8; --cm-cadena: #e8c27a; --cm-numero: #9fdcae; --cm-comentario: #77746d; --cm-pre: #f06730; --cm-funcion: #f2f1ec;
+  color-scheme: dark;
+}
+html[data-tema='oscuro'] h1, html[data-tema='oscuro'] h2 { font-family: var(--display); font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
+html[data-tema='oscuro'] h1 { line-height: 1.05; }
+html[data-tema='oscuro'] .rotulo, html[data-tema='oscuro'] .boton, html[data-tema='oscuro'] .etiqueta,
+html[data-tema='oscuro'] .barra nav a, html[data-tema='oscuro'] .logo { font-family: var(--display); letter-spacing: 0.04em; }
+html[data-tema='oscuro'] .boton:not([data-op]) { text-transform: uppercase; font-size: 0.82rem; }
+html[data-tema='oscuro'] .boton[data-op] { font-family: var(--mono); letter-spacing: 0; }
+html[data-tema='oscuro'] input, html[data-tema='oscuro'] textarea, html[data-tema='oscuro'] select {
+  background: var(--superficie); color: var(--texto); border-color: var(--borde); }
+html[data-tema='oscuro'] .boton.primario:hover { background: #ff7a45; }
+html[data-tema='oscuro'] :not(pre) > code { background: var(--tinte-1); }
+html[data-tema='oscuro'] .pendiente { background: repeating-linear-gradient(45deg, var(--tinte-1) 0 1px, transparent 1px 9px); }
+html[data-tema='oscuro'] .iso {
+  --anatomy-page:#12100f;--anatomy-card:#181615;--anatomy-text:#a8a59e;--anatomy-strong:#f2f1ec;--anatomy-muted:#77746d;
+  --anatomy-paper:#181615;--anatomy-face:#201d1b;--anatomy-top:#221f1d;
+  --anatomy-shade-0:#121010;--anatomy-shade-1:#151312;--anatomy-shade-2:#191716;--anatomy-shade-3:#1d1a19;
+  --anatomy-lit-top:#3a2418;--anatomy-lit-shade:#2a1a12;
+  --anatomy-hi:#e4e2dc;--anatomy-mid:#76736c;--anatomy-lo:#45423e;--anatomy-faint:#2d2a28;--anatomy-lit:#f06730;
+  --anatomy-halo:#000;--anatomy-halo-opacity:.9;--anatomy-dot:#f2f1ec;
+}
+.tema { margin-left: auto; background: none; border: 1px solid var(--borde); color: var(--texto-suave); border-radius: var(--radio);
+  font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.3rem 0.6rem; cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .tema:hover { color: var(--texto); border-color: var(--borde-fuerte); } }
+html[data-tema='oscuro'] .tema { font-family: var(--display); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -142,6 +205,8 @@ td { background: var(--superficie); }
   .barra { gap: 0.6rem 1rem; flex-wrap: wrap; padding-top: 0.6rem; padding-bottom: 0.6rem; }
   .barra nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; gap: 1rem; scrollbar-width: none; }
   .barra nav a { white-space: nowrap; }
+  .barra { position: sticky; }
+  .tema { position: absolute; right: clamp(1rem, 3vw, 2.5rem); top: 0.55rem; }
   table { display: block; overflow-x: auto; }
   .principal { padding-top: 1.5rem; }
 }

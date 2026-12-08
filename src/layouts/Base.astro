@@ -25,6 +25,9 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{titulo} · AEyD 3640</title>
+ <script is:inline>
+      try { if (localStorage.getItem('aeyd3640:tema') === 'oscuro') document.documentElement.dataset.tema = 'oscuro'; } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
     <meta name="description" content="Algoritmos y Estructura de Datos (3640, UNLaM): teoría, visualizadores, ejercicios con solución en C y compilador en el navegador." />
   </head>
@@ -37,6 +40,7 @@ const nav = [
           <a href={n.href} aria-current={seccion === n.id ? 'page' : undefined}><span class="num">{String(i + 1).padStart(2, '0')}</span>{n.texto}</a>
         ))}
       </nav>
+      <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">Oscuro</button>
     </header>
     <main id="contenido" class:list={['principal', { completo: ancho === 'completo' }]}>
       <slot />
@@ -47,5 +51,17 @@ const nav = [
         <p>Contenido basado solo en el material de la cátedra</p>
       </footer>
     )}
+    <script>
+      const boton = document.querySelector<HTMLButtonElement>('.tema')!;
+      const pintar = () => { boton.textContent = document.documentElement.dataset.tema === 'oscuro' ? 'Claro' : 'Oscuro'; };
+      pintar();
+      boton.addEventListener('click', () => {
+        const oscuro = document.documentElement.dataset.tema !== 'oscuro';
+        if (oscuro) document.documentElement.dataset.tema = 'oscuro'; else delete document.documentElement.dataset.tema;
+        try { localStorage.setItem('aeyd3640:tema', oscuro ? 'oscuro' : 'claro'); } catch (e) { /* sin almacenamiento */ }
+        pintar();
+        window.dispatchEvent(new CustomEvent('tema-cambio'));
+      });
+    </script>
   </body>
 </html>
