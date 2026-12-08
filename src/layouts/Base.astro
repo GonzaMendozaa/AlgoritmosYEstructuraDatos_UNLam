@@ -6,13 +6,14 @@ import { url } from '../lib/url';
 
 interface Props {
   titulo: string;
-  seccion?: 'inicio' | 'unidades' | 'visualizadores' | 'ejercicios' | 'examenes' | 'compilador';
+  seccion?: 'inicio' | 'unidades' | 'temas' | 'visualizadores' | 'ejercicios' | 'examenes' | 'compilador';
   ancho?: 'normal' | 'completo';
 }
 const { titulo, seccion, ancho = 'normal' } = Astro.props;
 const nav = [
   { id: 'inicio', texto: 'Inicio', href: url('/') },
   { id: 'unidades', texto: 'Unidades', href: url('/unidades/') },
+  { id: 'temas', texto: 'Temas', href: url('/temas/') },
   { id: 'visualizadores', texto: 'Visualizadores', href: url('/visualizadores/') },
   { id: 'ejercicios', texto: 'Ejercicios', href: url('/ejercicios/') },
   { id: 'examenes', texto: 'Modelos de examen', href: url('/examenes/') },

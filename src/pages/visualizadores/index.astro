@@ -1,34 +1,76 @@
 ---
 import Base from '../../layouts/Base.astro';
 import VisualizadorPila from '../../components/VisualizadorPila.astro';
+import VisualizadorCola from '../../components/VisualizadorCola.astro';
+import VisualizadorLista from '../../components/VisualizadorLista.astro';
+import VisualizadorRecursion from '../../components/VisualizadorRecursion.astro';
+import VisualizadorArbol from '../../components/VisualizadorArbol.astro';
+import VisualizadorOrdenamiento from '../../components/VisualizadorOrdenamiento.astro';
 import { url } from '../../lib/url';
 
-const proximos = [
-  'Punteros y memoria (stack vs. heap, malloc y free)',
-  'Cola estática (circular en vector) vs. dinámica',
-  'Lista simple: insertar, eliminar y ordenar',
-  'Lista circular usada como pila y como cola',
-  'Lista doblemente enlazada',
-  'Recursividad: pila de llamadas, envoltorio y caso base',
-  'Métodos de ordenamiento: burbujeo, selección e inserción',
-  'Árbol binario de búsqueda: insertar, buscar y recorridos',
-  'Archivo binario + índice sobre ABB',
+const indice = [
+  { id: 'pila', num: 'U2', titulo: 'Pila', desde: '/unidades/u2-pila/', donde: 'Unidad 2' },
+  { id: 'cola', num: 'U3', titulo: 'Cola', desde: '/unidades/u3-cola/#visualizador', donde: 'Unidad 3' },
+  { id: 'lista', num: 'U4', titulo: 'Lista', desde: '/unidades/u4-lista/#visualizador', donde: 'Unidad 4' },
+  { id: 'recursion', num: 'U5', titulo: 'Recursividad', desde: '/unidades/u5-recursividad/#visualizador', donde: 'Unidad 5' },
+  { id: 'arbol', num: 'U6', titulo: 'Árbol', desde: '/unidades/u6-arbol/#visualizador', donde: 'Unidad 6' },
+  { id: 'ordenamiento', num: 'T4', titulo: 'Ordenamiento', desde: '/temas/t4-ordenamiento/#visualizador', donde: 'el tema Ordenamiento' },
 ];
+const fila = (id: string) => indice.find((x) => x.id === id)!;
 ---
 <Base titulo="Visualizadores" seccion="visualizadores">
   <h1>Visualizadores</h1>
-  <p class="suave">Cada visualizador ejecuta las primitivas del curso paso a paso, iluminando la línea de código que corre y mostrando cómo cambia la memoria.</p>
+  <p class="suave">Cada visualizador ejecuta las primitivas del curso paso a paso. Las estructuras son figuras animadas que muestran
+    qué pasa en memoria; la recursividad y el ordenamiento marcan la línea de código que corre.</p>
 
-  <h2 id="pila">Pila estática vs. dinámica</h2>
-  <p class="chico suave">También está dentro de la <a href={url('/unidades/u2-pila/#comparacion')}>Unidad 2</a>.</p>
-  <VisualizadorPila />
+  <nav class="indice-viz" aria-label="Visualizadores">
+    <ol>
+      {indice.map((v) => <li><a href={`#${v.id}`}><span class="num">{v.num}</span>{v.titulo}</a></li>)}
+    </ol>
+  </nav>
 
-  <h2>Próximos</h2>
-  <ul class="grilla proximos">
-    {proximos.map((p) => <li class="pendiente">{p}</li>)}
-  </ul>
+  <section class="bloque" id="pila">
+    <h2>Pila estática vs. dinámica</h2>
+    <p class="chico suave">Apilar, desapilar y ver tope. También está en la <a href={url(fila('pila').desde)}>{fila('pila').donde}</a>.</p>
+    <VisualizadorPila />
+  </section>
+
+  <section class="bloque" id="cola">
+    <h2>Cola</h2>
+    <p class="chico suave">Acolar y desacolar, con frente y fondo. También está en la <a href={url(fila('cola').desde)}>{fila('cola').donde}</a>.</p>
+    <VisualizadorCola />
+  </section>
+
+  <section class="bloque" id="lista">
+    <h2>Lista simplemente enlazada</h2>
+    <p class="chico suave">Insertar al principio, al final y en orden, buscar, eliminar y ordenar. También está en la <a href={url(fila('lista').desde)}>{fila('lista').donde}</a>.</p>
+    <VisualizadorLista />
+  </section>
+
+  <section class="bloque" id="recursion">
+    <h2>Recursividad: la pila de llamadas</h2>
+    <p class="chico suave">Cada llamada apila un marco; al llegar al caso base se resuelven en orden inverso. También está en la <a href={url(fila('recursion').desde)}>{fila('recursion').donde}</a>.</p>
+    <VisualizadorRecursion />
+  </section>
+
+  <section class="bloque" id="arbol">
+    <h2>Árbol binario de búsqueda</h2>
+    <p class="chico suave">Insertar, buscar, eliminar, recorridos, altura y tipo de árbol. También está en la <a href={url(fila('arbol').desde)}>{fila('arbol').donde}</a>.</p>
+    <VisualizadorArbol />
+  </section>
+
+  <section class="bloque" id="ordenamiento">
+    <h2>Métodos de ordenamiento</h2>
+    <p class="chico suave">Burbujeo, selección e inserción con el código de la cátedra. También está en <a href={url(fila('ordenamiento').desde)}>{fila('ordenamiento').donde}</a>.</p>
+    <VisualizadorOrdenamiento />
+  </section>
 </Base>
 <style>
-  .proximos { list-style: none; padding: 0; }
-  .proximos li { text-align: left; font-size: 0.92rem; }
+  .indice-viz { position: sticky; top: 4.2rem; z-index: 5; background: var(--fondo); padding: 0.5rem 0; margin: 1rem 0 1.5rem; border-bottom: 1px solid var(--borde); overflow-x: auto; }
+  .indice-viz ol { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.4rem; }
+  .indice-viz a { display: inline-flex; gap: 0.45rem; align-items: baseline; padding: 0.3rem 0.65rem; border: 1px solid var(--borde);
+    border-radius: var(--radio); text-decoration: none; font-size: 0.85rem; white-space: nowrap; color: var(--texto-suave); }
+  .indice-viz a:hover { color: var(--texto); border-color: var(--borde-fuerte); }
+  .indice-viz .num { font-family: var(--mono); font-size: 0.72rem; color: var(--senal); }
+  .bloque { scroll-margin-top: 8rem; margin-bottom: 3rem; }
 </style>

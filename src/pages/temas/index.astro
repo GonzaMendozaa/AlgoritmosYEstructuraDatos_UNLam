@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+const temas = (await getCollection('temas')).sort((a, b) => a.data.orden - b.data.orden);
+---
+<Base titulo="Temas transversales" seccion="temas">
+  <h1>Temas transversales</h1>
+  <p class="suave">Lo que se usa en todas las unidades: punteros, memoria, funciones genéricas, archivos, ordenamiento
+    y la forma de escribir y organizar el código que pide la cátedra. Cada página sale de un apunte de la materia.</p>
+  <ol class="lista-temas">
+    {temas.map((t) => (
+      <li class="caja">
+        <a href={url(`/temas/${t.id}/`)}>
+          <span class="etiqueta">{String(t.data.orden).padStart(2, '0')}</span>
+          <span class="etiqueta">{t.data.fuente}</span>
+          <h2>{t.data.titulo}</h2>
+          <p class="suave">{t.data.resumen}</p>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>
+<style>
+  .lista-temas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+  .lista-temas a { text-decoration: none; display: block; height: 100%; }
+  .lista-temas h2 { margin: 0.6rem 0 0.3rem; font-size: 1.2rem; }
+  .lista-temas p { margin: 0; }
+  .lista-temas .etiqueta { margin-right: 0.3rem; }
+</style>

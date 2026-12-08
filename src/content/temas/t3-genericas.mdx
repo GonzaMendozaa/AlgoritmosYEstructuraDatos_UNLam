@@ -1,0 +1,161 @@
+---
+orden: 3
+titulo: void * y funciones genéricas
+corto: Genéricas
+resumen: Cómo una misma función guarda, compara y recorre datos de cualquier tipo con void *, la cantidad de bytes y punteros a función.
+fuente: Guía 2026, Fuentes TDA y apunte de Árboles
+unidades: [u0-repaso, u2-pila, u3-cola, u4-lista, u5-recursividad, u6-arbol]
+secciones:
+  - { id: idea, titulo: La idea }
+  - { id: void, titulo: void * y la cantidad de bytes }
+  - { id: aritmetica, titulo: Moverse dentro de un bloque genérico }
+  - { id: comparar, titulo: Comparar con un puntero a función }
+  - { id: accion, titulo: Recorrer con una acción y params }
+  - { id: biblioteca, titulo: El modelo de la biblioteca estándar }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">La guía lo pone como tema desde el repaso: "TDA, memoria dinámica, funciones genéricas". Una pila de enteros y una pila de empleados son la misma pila; lo único que cambia es cuántos bytes se copian.</p>
+
+<h2 id="idea">La idea</h2>
+
+Una función genérica no conoce el tipo de lo que maneja. Para trabajar le alcanza con tres cosas:
+
+| Necesita | Cómo lo recibe |
+|---|---|
+| **dónde** está el dato | un `void *` (o `const void *` si solo lo lee) |
+| **cuánto** mide | un `unsigned` o `size_t` con la cantidad de bytes (`sizeof(tEmpleado)`) |
+| **qué hacer** con él cuando hace falta entender el contenido | un puntero a función: comparar, mostrar, acumular |
+
+Copiar y mover son tareas que solo necesitan bytes, y las resuelven `memcpy` y `memmove`. Comparar dos empleados, en cambio, requiere saber qué campo mirar: eso lo aporta quien usa el TDA.
+
+<h2 id="void">void * y la cantidad de bytes</h2>
+
+Un `void *` guarda una dirección sin decir de qué tipo. Se le puede asignar cualquier puntero sin cast, pero **no se lo puede desreferenciar**: `*p` no tiene tipo. Para leerlo o escribirlo se copia la cantidad de bytes indicada:
+
+```c
+int verTope(const tPila *p, void *d, unsigned cantBytes)
+{
+    if(*p == NULL)
+    {
+        return 0;
+    }
+    memcpy(d, (*p)->info, minimo(cantBytes, (*p)->tamInfo));
+    return 1;
+}
+
+/* uso con dos tipos distintos sobre la misma primitiva */
+int        n;
+tEmpleado  emp;
+
+verTope(&pilaNumeros, &n, sizeof(n));
+verTope(&pilaEmpleados, &emp, sizeof(emp));
+```
+
+Cada nodo guarda su `tamInfo`. Con `minimo` nunca se copian más bytes de los que hay ni de los que caben.
+
+<h2 id="aritmetica">Moverse dentro de un bloque genérico</h2>
+
+En un vector genérico los elementos están uno al lado del otro, cada uno de `tamElem` bytes. Sumar a un `void *` no es C estándar, así que se convierte a `char *`, que avanza de a un byte ([aritmética de punteros](../t1-punteros/#aritmetica)):
+
+```c
+void *posicion(const tVectorGen *v, int i)
+{
+    return (char *)v->datos + i * v->tamElem;
+}
+```
+
+Con eso, insertar en orden o eliminar son `memmove` (las zonas se pisan) y `memcpy` (no se pisan) sobre esas posiciones. El código completo está en el [repaso](../../unidades/u0-repaso/#genericas).
+
+<h2 id="comparar">Comparar con un puntero a función</h2>
+
+Para ordenar, buscar o insertar en orden la función genérica recibe un **comparador** con una firma fija: devuelve negativo, 0 o positivo, como `strcmp`.
+
+```c
+typedef int (*tCmp)(const void *, const void *);
+
+int compararEnteros(const void *a, const void *b)
+{
+    return *(const int *)a - *(const int *)b;
+}
+
+int compararLegajos(const void *a, const void *b)
+{
+    return strcmp(((const tEmpleado *)a)->legajo, ((const tEmpleado *)b)->legajo);
+}
+```
+
+Dentro del comparador **sí** se conoce el tipo: es el único lugar donde se hace el cast. El TDA queda sin saber nada de empleados, y el mismo árbol puede ordenarse por legajo o por fecha con solo cambiar la función que se le pasa al insertar.
+
+<h2 id="accion">Recorrer con una acción y params</h2>
+
+Los recorridos de la lista y del árbol reciben una **acción** que se aplica a cada elemento. El apunte de árboles la define así:
+
+```c
+void recorrerEnOrdenArbolBinBusq(const tArbolBinBusq *p, void *params,
+                                 void (*accion)(void *, unsigned, unsigned, void *));
+```
+
+La acción recibe el dato, su tamaño, el nivel del nodo y un `void *params`. Ese último es la forma de pasarle **contexto** sin variables globales: un `FILE *` donde grabar, un acumulador, un umbral. En la [Unidad 6](../../unidades/u6-arbol/#recorridos) se usa para mostrar con sangría según el nivel y para grabar el árbol en un archivo; en la [lista](../../unidades/u4-lista/#map-filter-reduce), para map, filter y reduce.
+
+```c
+void sumarSueldos(void *info, unsigned tam, unsigned nivel, void *params)
+{
+    *(double *)params += ((tEmpleado *)info)->sueldo;
+}
+
+/* uso */
+double total = 0;
+recorrerEnOrdenArbolBinBusq(&arbol, &total, sumarSueldos);
+```
+
+<h2 id="biblioteca">El modelo de la biblioteca estándar</h2>
+
+La guía muestra el prototipo de `bsearch` de `<stdlib.h>`, que sigue exactamente este esquema:
+
+```c
+void *bsearch(const void *key, const void *base, size_t nitems, size_t size,
+              int (*compar)(const void *, const void *));
+```
+
+Dónde está el vector (`base`), cuántos elementos (`nitems`), cuánto mide cada uno (`size`) y cómo se comparan (`compar`). El ejercicio [5.7](../../ejercicios/5-7/) pide escribir la versión recursiva con la misma firma.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Desreferenciar un void *"
+  mal={`void *p = &n;\nprintf("%d", *p);`}
+  bien={`void *p = &n;\nprintf("%d", *(int *)p);`}>
+`void` no es un tipo con valor: primero se convierte al tipo real. En las primitivas, directamente se copia con `memcpy`.
+</Comparacion>
+
+<Comparacion
+  titulo="Pasar el tamaño equivocado"
+  mal={`tEmpleado emp;\nponerEnPila(&pila, &emp, sizeof(&emp));`}
+  bien={`tEmpleado emp;\nponerEnPila(&pila, &emp, sizeof(emp));`}>
+`sizeof(&emp)` es el tamaño de un puntero (4 u 8 bytes), no el del empleado.
+</Comparacion>
+
+<Comparacion
+  titulo="Usar una global en lugar de params"
+  mal={`double total;    /* global */\nvoid sumar(void *i, unsigned t, unsigned n, void *p)\n{\n    total += ((tEmpleado *)i)->sueldo;\n}`}
+  bien={`void sumar(void *i, unsigned t, unsigned n, void *p)\n{\n    *(double *)p += ((tEmpleado *)i)->sueldo;\n}`}>
+`params` existe para eso: la acción queda reutilizable y sin efectos ocultos.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Qué NO necesita conocer una pila genérica?" opciones={['Dónde está el dato', 'Cuántos bytes mide', 'El tipo del dato', 'Dónde copiarlo al sacarlo']} correcta={2}>
+La pila solo mueve bytes: dirección y tamaño le alcanzan.
+</Pregunta>
+
+<Pregunta pregunta="¿Por qué se convierte a char * antes de sumar posiciones?" opciones={['Porque char es más rápido', 'Porque char * avanza de a un byte y void * no admite aritmética', 'Porque los datos son texto', 'Para evitar el memcpy']} correcta={1}>
+`char` ocupa un byte, así que `(char *)base + i * tam` cae exactamente en el elemento `i`.
+</Pregunta>
+
+<Pregunta pregunta="Un recorrido del árbol debe grabar cada nodo en un archivo abierto. ¿Cómo recibe la acción el FILE *?" opciones={['Como variable global', 'Por params', 'Abriendo el archivo en cada llamada', 'No se puede']} correcta={1}>
+Se pasa `fp` como `params` y la acción hace `fwrite(info, tam, 1, (FILE *)params)`.
+</Pregunta>

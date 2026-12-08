@@ -1,0 +1,237 @@
+---
+orden: 5
+titulo: Archivos binarios y de texto
+corto: Archivos
+resumen: Flujos y FILE *, modos de apertura, fread y fwrite con lectura previa, texto con fgets y fprintf, trozado de campos y acceso directo con fseek.
+fuente: Archivos, partes I y II (Martinez)
+unidades: [u0-repaso, u6-arbol]
+secciones:
+  - { id: flujos, titulo: Flujos y archivos }
+  - { id: apertura, titulo: Apertura y cierre }
+  - { id: binarios, titulo: Archivos binarios }
+  - { id: texto, titulo: Archivos de texto }
+  - { id: trozado, titulo: Trozado de campos }
+  - { id: posicion, titulo: "ftell, rewind y fseek" }
+  - { id: actualizar, titulo: Actualizar un registro }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo del apunte: usar archivos binarios y de texto para que los datos persistan, con las funciones de la biblioteca de entrada/salida. En la Unidad 6 se suman los índices sobre archivos.</p>
+
+<h2 id="flujos">Flujos y archivos</h2>
+
+El sistema de E/S de C separa dos conceptos:
+
+- **Flujo** (*stream*): la abstracción con la que trabaja el programa. Todos los flujos se comportan igual, por eso la misma función escribe en un archivo de disco o en la pantalla.
+- **Archivo**: el dispositivo real (un disco, una terminal…). No todos los archivos permiten las mismas operaciones.
+
+Hay flujos de **texto** (caracteres organizados en líneas que terminan en nueva línea; en Windows el fin de línea son dos caracteres, CR y LF) y **binarios** (bytes con correspondencia uno a uno con el dispositivo). Cada archivo abierto se maneja con un `FILE *` de `<stdio.h>`, que apunta a la estructura con su posición actual, el sentido del flujo y el estado de error.
+
+<h2 id="apertura">Apertura y cierre</h2>
+
+```c
+FILE *fopen(const char *nombre, const char *modo);    /* NULL si falla */
+int fclose(FILE *fp);                                  /* 0 si cerró bien, EOF si no */
+```
+
+| Modo | Qué hace | Si el archivo… |
+|---|---|---|
+| `"rb"` / `"rt"` | abre para leer | no existe: devuelve `NULL` |
+| `"wb"` / `"wt"` | crea para escribir | existe: lo pisa y queda vacío |
+| `"ab"` / `"at"` | agrega al final | no existe: lo crea |
+| `"r+b"` | abre para leer **y** escribir (acceso directo) | no existe: devuelve `NULL` |
+| `"w+b"` | crea para escribir y leer | existe: lo pisa y queda vacío |
+| `"a+b"` | agrega y permite leer | no existe: lo crea |
+
+Siempre se controla el `NULL` y se informa por `stderr`. La parte II del apunte lo encapsula en una función que recibe un **puntero a puntero** a `FILE`, porque tiene que modificar el `FILE *` de quien la llama:
+
+```c
+int abrirArchivo(FILE **fp, const char *nombreArchivo, const char *modoApertura, int mostrarError)
+{
+    *fp = fopen(nombreArchivo, modoApertura);
+    if(*fp == NULL)
+    {
+        if(mostrarError)
+        {
+            fprintf(stderr, "Error abriendo \"%s\" en modo \"%s\".\n", nombreArchivo, modoApertura);
+        }
+        return 0;
+    }
+    return 1;
+}
+```
+
+`fclose` vuelca al archivo lo que haya quedado en el *buffer*: un archivo sin cerrar puede quedar incompleto. La extensión (`.dat`, `.bin`) no significa nada para C, pero conviene no usar `.txt` para un binario.
+
+<p class="nota suave chico">En el compilador de esta web los modos <code>"rt"</code> y <code>"wt"</code> no existen: usá <code>"r"</code> y <code>"w"</code>, que son equivalentes. En Code::Blocks funcionan los dos.</p>
+
+<h2 id="binarios">Archivos binarios</h2>
+
+```c
+size_t fread(void *destino, size_t tamanio, size_t cantidad, FILE *fp);
+size_t fwrite(const void *origen, size_t tamanio, size_t cantidad, FILE *fp);
+```
+
+Leen o escriben `tamanio × cantidad` bytes **sin importar el tipo**, y dejan la posición justo después de lo leído o escrito. Devuelven cuántos elementos pudieron procesar. Con registros se usa `sizeof(tEmpleado)` y cantidad 1.
+
+Para recorrer, el apunte usa **lectura previa**: `feof` recién se entera del final después de una lectura que lo encontró, así que se lee antes de entrar al ciclo y al final de cada vuelta.
+
+```c
+tEmpleado emp;
+
+fread(&emp, sizeof(tEmpleado), 1, fp);
+while(!feof(fp))
+{
+    mostrarEmpleado(&emp);
+    fread(&emp, sizeof(tEmpleado), 1, fp);
+}
+```
+
+Si el archivo está vacío, la primera lectura ya marca el final y el ciclo no se ejecuta. Una forma equivalente es usar lo que devuelve `fread`: `while(fread(&emp, sizeof(tEmpleado), 1, fp) == 1)`.
+
+<h2 id="texto">Archivos de texto</h2>
+
+| Función | Qué hace |
+|---|---|
+| `char *fgets(char *cad, int longitud, FILE *fp)` | lee hasta el `'\n'` (lo incluye) o hasta `longitud - 1` caracteres; agrega `'\0'`. Devuelve `NULL` al final o con error. |
+| `int fprintf(FILE *fp, const char *formato, ...)` | como `printf`, pero sobre el flujo. |
+| `sprintf` / `sscanf` | arman o leen una cadena con formato: sirven para pasar de texto a estructura y al revés. |
+
+Con texto **no** hace falta lectura previa: `fgets` devuelve `NULL` al llegar al final.
+
+```c
+char linea[TAM_LINEA];
+
+while(fgets(linea, TAM_LINEA, fp))
+{
+    printf("%s", linea);    /* la línea ya trae su '\n' */
+}
+```
+
+Hay dos formas de organizar los campos de cada línea:
+
+| Longitud variable | Longitud fija |
+|---|---|
+| campos separados por un carácter elegido al diseñar (`\|`, `;`) | cada campo ocupa siempre lo mismo, rellenado con espacios o ceros |
+| no desperdicia espacio | desperdicia el relleno |
+
+```text
+44444444|Persona Cuatro|A|1/4/2004|44000.44                        <- longitud variable
+44444444Persona Cuatro                       A01042004 44000.44    <- longitud fija
+01111111Persona Uno                          C01012001111000.10
+```
+
+En la versión fija el DNI se completa con ceros (`01111111`) y el nombre con espacios hasta su largo. El separador tiene que ser un carácter que **no aparezca en los datos** (si un campo fuera un correo, `@` sería una mala elección).
+
+<h2 id="trozado">Trozado de campos</h2>
+
+*Trozar* es pasar una línea de texto a una estructura. En los dos formatos el apunte trabaja **de atrás hacia adelante**:
+
+1. Buscar el `'\n'` con `strchr` y reemplazarlo por `'\0'`.
+2. **Variable:** buscar el último separador con `strrchr`. **Fija:** retroceder la longitud del último campo.
+3. Leer el campo desde ahí hasta el final de la cadena (`sscanf`, `strcpy`…).
+4. Poner `'\0'` donde empezaba ese campo, con lo que la cadena "se acorta".
+5. Repetir hasta el primer campo, que queda solo al principio.
+
+```c
+int trozarVariable(char *linea, tEmpleado *emp)
+{
+    char *aux = strchr(linea, '\n');
+
+    if(aux == NULL)
+    {
+        return ERR_LINEA_LARGA;
+    }
+    *aux = '\0';
+    aux = strrchr(linea, '|');
+    sscanf(aux + 1, "%f", &emp->sueldo);
+    *aux = '\0';
+    aux = strrchr(linea, '|');
+    sscanf(aux + 1, "%d/%d/%d", &emp->fecIngreso.dia, &emp->fecIngreso.mes, &emp->fecIngreso.anio);
+    *aux = '\0';
+    aux = strrchr(linea, '|');
+    emp->categoria = *(aux + 1);
+    *aux = '\0';
+    aux = strrchr(linea, '|');
+    strcpy(emp->apyn, aux + 1);
+    *aux = '\0';
+    sscanf(linea, "%ld", &emp->dni);
+    return TODO_OK;
+}
+```
+
+Si no se encuentra el `'\n'`, la línea no entró en el buffer: es un error de diseño del tamaño. La versión completa con validaciones es la del [repaso](../../unidades/u0-repaso/#texto) y la de empleados del ejercicio [6.1](../../ejercicios/6-1/).
+
+<h2 id="posicion">ftell, rewind y fseek</h2>
+
+| Función | Qué hace |
+|---|---|
+| `long ftell(FILE *fp)` | devuelve la posición actual, en bytes desde el inicio |
+| `void rewind(FILE *fp)` | vuelve al inicio |
+| `int fseek(FILE *fp, long desplazamiento, int origen)` | se mueve `desplazamiento` bytes desde `SEEK_SET` (inicio), `SEEK_CUR` (posición actual) o `SEEK_END` (final). Devuelve distinto de 0 si no pudo. |
+
+Con registros de tamaño fijo, el registro `n` empieza en `n * sizeof(tDato)`. Eso es el **acceso directo**: ir a un registro sin leer los anteriores. Es la base de los [índices](../../unidades/u6-arbol/#indices) de la Unidad 6.
+
+```c
+/* cantidad de registros de un archivo binario */
+fseek(fp, 0L, SEEK_END);
+cantReg = ftell(fp) / sizeof(tDato);
+```
+
+<h2 id="actualizar">Actualizar un registro</h2>
+
+Para modificar registros de un binario se abre en `"r+b"`. Después de leer, la posición ya está en el **siguiente** registro: si se escribiera ahí, se pisaría el que sigue. Hay que volver uno:
+
+```c
+fread(&emp, sizeof(tEmpleado), 1, fp);
+while(!feof(fp))
+{
+    emp.sueldo *= 1.1f;
+    fseek(fp, -1L * (long)sizeof(tEmpleado), SEEK_CUR);
+    fwrite(&emp, sizeof(tEmpleado), 1, fp);
+    fseek(fp, 0L, SEEK_CUR);
+    fread(&emp, sizeof(tEmpleado), 1, fp);
+}
+```
+
+El `fseek(fp, 0L, SEEK_CUR)` no mueve nada, pero es obligatorio: entre una escritura y una lectura sobre el mismo flujo hay que **cambiar el sentido** con un posicionamiento. Sin él, la lectura siguiente no funciona bien.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Recorrer un binario sin lectura previa"
+  mal={`while(!feof(fp))\n{\n    fread(&emp, sizeof(emp), 1, fp);\n    mostrarEmpleado(&emp);\n}`}
+  bien={`fread(&emp, sizeof(emp), 1, fp);\nwhile(!feof(fp))\n{\n    mostrarEmpleado(&emp);\n    fread(&emp, sizeof(emp), 1, fp);\n}`}>
+Sin la lectura previa, el último registro se muestra dos veces: la lectura que encuentra el final no cambia `emp`.
+</Comparacion>
+
+<Comparacion
+  titulo="Escribir sin volver al registro leído"
+  mal={`fread(&emp, sizeof(emp), 1, fp);\nemp.sueldo *= 1.1f;\nfwrite(&emp, sizeof(emp), 1, fp);`}
+  bien={`fread(&emp, sizeof(emp), 1, fp);\nemp.sueldo *= 1.1f;\nfseek(fp, -1L * (long)sizeof(emp), SEEK_CUR);\nfwrite(&emp, sizeof(emp), 1, fp);`}>
+Después del `fread` la posición está en el registro siguiente: el `fwrite` lo pisaría.
+</Comparacion>
+
+<Comparacion
+  titulo="Mostrar la línea con un salto de más"
+  mal={`while(fgets(linea, TAM_LINEA, fp))\n{\n    printf("%s\\n", linea);\n}`}
+  bien={`while(fgets(linea, TAM_LINEA, fp))\n{\n    printf("%s", linea);\n}`}>
+Es el ejercicio propuesto del apunte: `fgets` guarda el `'\n'` de la línea, y el `printf` agrega otro.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Qué modo abre un binario existente para leer y modificar registros?" opciones={['"wb"', '"ab"', '"r+b"', '"w+b"']} correcta={2}>
+`"r+b"` abre al inicio sin borrar y permite leer y escribir. `"w+b"` lo pisaría y `"ab"` solo escribe al final.
+</Pregunta>
+
+<Pregunta pregunta="¿Por qué abrirArchivo recibe FILE **fp?" opciones={['Por eficiencia', 'Porque tiene que modificar el FILE * de quien la llama', 'Porque fopen lo pide', 'Para abrir dos archivos']} correcta={1}>
+Es la misma regla que con cualquier variable: para modificarla desde una función se pasa su dirección. La variable ya es un puntero, así que se pasa un puntero a puntero.
+</Pregunta>
+
+<Pregunta pregunta="¿En qué byte empieza el registro 5 (contando desde 0) de un archivo de registros de 40 bytes?" opciones={['5', '160', '200', '240']} correcta={2}>
+5 × 40 = 200. Se llega con `fseek(fp, 5L * sizeof(tDato), SEEK_SET)`.
+</Pregunta>

@@ -1,0 +1,82 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const temas = await getCollection('temas');
+  return temas.map((t) => ({ params: { id: t.id }, props: { tema: t } }));
+}
+const { tema } = Astro.props;
+const { Content } = await render(tema);
+const todos = (await getCollection('temas')).sort((a, b) => a.data.orden - b.data.orden);
+const unidades = (await getCollection('unidades')).filter((u) => tema.data.unidades.includes(u.id))
+  .sort((a, b) => a.data.numero - b.data.numero);
+const i = todos.findIndex((t) => t.id === tema.id);
+const anterior = todos[i - 1];
+const siguiente = todos[i + 1];
+---
+<Base titulo={tema.data.titulo} seccion="temas">
+  <nav class="nav-temas" aria-label="Temas transversales">
+    <ol>
+      {todos.map((t) => (
+        <li><a href={url(`/temas/${t.id}/`)} aria-current={t.id === tema.id ? 'page' : undefined}>
+          <span class="num">{String(t.data.orden).padStart(2, '0')}</span>{t.data.corto}</a></li>
+      ))}
+    </ol>
+  </nav>
+  <div class="disposicion">
+    <aside class="indice">
+      <div class="caja">
+        <p class="chico suave" style="margin:0">TEMA {String(tema.data.orden).padStart(2, '0')}</p>
+        <nav aria-label="Secciones del tema">
+          <ol>
+            {tema.data.secciones.map((s) => <li><a href={`#${s.id}`}>{s.titulo}</a></li>)}
+          </ol>
+        </nav>
+        {unidades.length > 0 && (
+          <>
+            <p class="chico suave" style="margin:0">SE USA EN</p>
+            <ul class="usa">
+              {unidades.map((u) => <li><a href={url(`/unidades/${u.id}/`)}>{u.data.numero === 0 ? 'Repaso de Tópicos' : `U${u.data.numero} · ${u.data.corto}`}</a></li>)}
+            </ul>
+          </>
+        )}
+      </div>
+    </aside>
+    <article class="cuerpo">
+      <p class="miga"><a href={url('/temas/')}>Temas</a> / {tema.data.corto}</p>
+      <span class="etiqueta fuente">Apunte: {tema.data.fuente}</span>
+      <h1>{tema.data.titulo}</h1>
+      <Content />
+      <nav class="anterior-siguiente">
+        {anterior ? <a class="boton" href={url(`/temas/${anterior.id}/`)}>← {anterior.data.corto}</a> : <span></span>}
+        {siguiente && <a class="boton" href={url(`/temas/${siguiente.id}/`)}>{siguiente.data.corto} →</a>}
+      </nav>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .nav-temas { margin: 0 0 2rem; overflow-x: auto; }
+  .nav-temas ol { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .nav-temas a { display: inline-flex; gap: 0.45rem; align-items: baseline; padding: 0.3rem 0.65rem; border: 1px solid var(--borde);
+    border-radius: var(--radio); text-decoration: none; font-size: 0.85rem; color: var(--texto-suave); white-space: nowrap; }
+  .nav-temas a:hover { color: var(--texto); border-color: var(--borde-fuerte); }
+  .nav-temas a[aria-current='page'] { color: var(--texto); border-color: var(--texto); }
+  .nav-temas .num { font-family: var(--mono); font-size: 0.72rem; color: var(--senal); }
+  .disposicion { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 3rem; }
+  .indice .caja { position: sticky; top: 5rem; }
+  .indice ol { padding-left: 1.2rem; margin: 0.6rem 0 1rem; font-size: 0.92rem; line-height: 1.9; }
+  .indice a { text-decoration: none; color: var(--texto-suave); }
+  .indice a:hover { color: var(--texto); }
+  .usa { list-style: none; padding: 0; margin: 0.4rem 0 0; font-size: 0.88rem; line-height: 1.8; }
+  .cuerpo { max-width: 860px; }
+  .fuente { white-space: normal; max-width: 100%; }
+  .cuerpo :global(h2) { scroll-margin-top: 5rem; }
+  .anterior-siguiente { display: flex; justify-content: space-between; margin-top: 3rem; }
+  @media (max-width: 900px) {
+    .disposicion { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .indice .caja { position: static; }
+  }
+</style>

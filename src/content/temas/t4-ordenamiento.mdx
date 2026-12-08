@@ -1,0 +1,182 @@
+---
+orden: 4
+titulo: Métodos de ordenamiento
+corto: Ordenamiento
+resumen: Burbujeo, selección e inserción sobre un vector, con el código de la cátedra, un visualizador paso a paso y cuándo conviene cada uno.
+fuente: Vectores (Pan)
+unidades: [u0-repaso, u4-lista]
+secciones:
+  - { id: vector, titulo: El vector en memoria }
+  - { id: intercambiar, titulo: intercambiar }
+  - { id: visualizador, titulo: Visualizador }
+  - { id: burbujeo, titulo: Burbujeo }
+  - { id: seleccion, titulo: Selección }
+  - { id: insercion, titulo: Inserción }
+  - { id: comparacion, titulo: Comparación }
+  - { id: genericos, titulo: Versión genérica y en listas }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import VisualizadorOrdenamiento from '../../components/VisualizadorOrdenamiento.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Los tres métodos que da la cátedra. El código es el del apunte, con las variables al inicio del bloque y llaves siempre, como pide la guía de buenas prácticas.</p>
+
+<h2 id="vector">El vector en memoria</h2>
+
+Un vector es un conjunto de variables **del mismo tipo** ubicadas **de forma contigua** en memoria. Las variables no tienen nombre propio: se las nombra por su posición. En 32 bits un `int` ocupa 4 bytes, así que las direcciones de `vec[0]`, `vec[1]`, `vec[2]` están separadas de a 4.
+
+```c
+int vec[] = {1, 2, 3, 5, 8, 13, 21, 34};    /* con inicialización se puede omitir la dimensión */
+```
+
+`vec` es en realidad un puntero (constante) al primer elemento ([punteros y vectores](../t1-punteros/#vectores)). Por eso las funciones de ordenamiento reciben `int *v` y la cantidad de elementos.
+
+<h2 id="intercambiar">intercambiar</h2>
+
+Burbujeo y selección usan la misma función auxiliar. Recibe direcciones porque tiene que modificar las variables de quien llama:
+
+```c
+void intercambiar(int *a, int *b)
+{
+    int aux;
+
+    aux = *a;
+    *a = *b;
+    *b = aux;
+}
+```
+
+<h2 id="visualizador">Visualizador</h2>
+
+Elegí el método y el tipo de datos. Las barras que se comparan se marcan con borde, lo que se mueve en naranja y lo que ya quedó en su lugar final en negro. Probá **casi ordenado** con burbujeo y con selección: es donde más se nota la diferencia.
+
+<VisualizadorOrdenamiento />
+
+<h2 id="burbujeo">Burbujeo</h2>
+
+Toma pares de elementos **contiguos**, los compara y los intercambia si están al revés. Repite hasta hacer N−1 pasadas **o** hasta una pasada sin intercambios. Los mayores llegan rápido a su lugar (suben como burbujas), de ahí el nombre.
+
+```c
+void ordenarBurbujeo(int *v, int cantElem)
+{
+    int i = 1;
+    int j;
+    int huboIntercambios = 1;
+
+    while(huboIntercambios && i < cantElem)
+    {
+        huboIntercambios = 0;
+        for(j = 0; j < cantElem - i; j++)
+        {
+            if(v[j] > v[j + 1])
+            {
+                intercambiar(&v[j], &v[j + 1]);
+                huboIntercambios = 1;
+            }
+        }
+        i++;
+    }
+}
+```
+
+- El ciclo externo es una pasada; `i` es el número de pasada.
+- Cada pasada es **una más corta** (`cantElem - i`) porque deja un elemento en su posición final.
+- `huboIntercambios` corta el algoritmo después de una pasada sin cambios: es el único de los tres que **detecta** que el vector ya está ordenado.
+
+<h2 id="seleccion">Selección</h2>
+
+Busca el **menor** de lo que falta ordenar y lo intercambia con la primera posición pendiente. Cada pasada hace **un solo intercambio**.
+
+```c
+void ordenarSeleccion(int *v, int cantElem)
+{
+    int i;
+    int m;
+
+    for(i = 0; i < cantElem - 1; i++)
+    {
+        m = buscarMenor(v, i, cantElem - 1);
+        if(m != i)
+        {
+            intercambiar(&v[m], &v[i]);
+        }
+    }
+}
+
+int buscarMenor(int *v, int desde, int hasta)
+{
+    int m = desde;
+    int j;
+
+    for(j = desde + 1; j <= hasta; j++)
+    {
+        if(v[j] < v[m])
+        {
+            m = j;
+        }
+    }
+    return m;
+}
+```
+
+`i` marca dónde tiene que ir el menor de la pasada. Si el menor ya está ahí (`m == i`) no se intercambia. Siempre hace las N−1 pasadas: **no puede detectar** que el vector ya estaba ordenado. Aun así, según el apunte, rinde mejor que burbujeo porque hace muchos menos intercambios (uno por pasada contra N−1 por pasada en el peor caso de burbujeo).
+
+<h2 id="insercion">Inserción</h2>
+
+Imagina que la parte izquierda del vector ya está ordenada (un **subvector**; al principio, solo `v[0]`). Cada pasada toma el primer elemento de los desordenados y lo **inserta en orden** en el subvector, corriendo a la derecha los mayores.
+
+```c
+void ordenarInsercion(int *v, int cantElem)
+{
+    int i;
+    int j;
+    int elemAIns;
+
+    for(i = 1; i < cantElem; i++)
+    {
+        elemAIns = v[i];
+        j = i - 1;
+        while(j >= 0 && elemAIns < v[j])
+        {
+            v[j + 1] = v[j];
+            j--;
+        }
+        v[j + 1] = elemAIns;
+    }
+}
+```
+
+- `i` es la posición del elemento a insertar y también el número de pasada.
+- Se guarda el valor en `elemAIns` porque su lugar va a ser pisado por los desplazamientos.
+- Mientras `elemAIns` sea menor que `v[j]`, ese elemento se corre un lugar y deja un **hueco**. Cuando encuentra uno menor o igual, o `j` se pasa de 0, lo pone en el hueco (`j + 1`).
+- No intercambia: **desplaza**. Cada desplazamiento es una asignación, no tres.
+
+<h2 id="comparacion">Comparación</h2>
+
+| | Burbujeo | Selección | Inserción |
+|---|---|---|---|
+| Idea | intercambia vecinos desordenados | trae el menor a su lugar | inserta en un subvector ordenado |
+| Pasadas | hasta N−1, corta si no hubo intercambios | siempre N−1 | siempre N−1 |
+| Detecta que ya está ordenado | **sí** (`huboIntercambios`) | no | cada pasada termina en la primera comparación |
+| Movimientos | hasta N−1 intercambios por pasada | **uno** por pasada como máximo | desplazamientos (una asignación cada uno) |
+| Cada pasada | es más corta que la anterior | es más corta que la anterior | trabaja sobre un subvector más largo |
+
+<h2 id="genericos">Versión genérica y en listas</h2>
+
+Los tres algoritmos se pueden escribir **genéricos** con lo visto en [void * y funciones genéricas](../t3-genericas/): reciben `void *v`, `cantElem`, `tamElem` y un comparador, calculan las posiciones con `(char *)v + i * tamElem`, e intercambian con `memcpy` y un auxiliar de `tamElem` bytes.
+
+En la [lista](../../unidades/u4-lista/#ordenar) el ordenamiento no mueve datos sino **nodos**: se cambian los enlaces. El ejercicio de ordenar la lista aplica la idea de selección (buscar el menor de lo que queda y engancharlo adelante).
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Cuál de los tres métodos detecta que el vector ya está ordenado y corta antes?" opciones={['Burbujeo', 'Selección', 'Ninguno', 'Los tres']} correcta={0}>
+Burbujeo, con `huboIntercambios`: si una pasada no intercambió nada, no hay vecinos desordenados.
+</Pregunta>
+
+<Pregunta pregunta="¿Cuántos intercambios hace selección como máximo en una pasada?" opciones={['N − 1', 'Ninguno', 'Uno', 'Depende del vector']} correcta={2}>
+Busca el menor y hace a lo sumo un intercambio. Por eso el apunte dice que rinde mejor que burbujeo.
+</Pregunta>
+
+<Pregunta pregunta="En inserción, ¿por qué se guarda v[i] en elemAIns antes del while?" opciones={['Por prolijidad', 'Porque el primer desplazamiento pisa v[i]', 'Para compararlo con v[0]', 'Porque el while lo borra']} correcta={1}>
+`v[j + 1] = v[j]` con `j = i - 1` escribe justamente en `v[i]`. Sin la copia, se perdería el valor a insertar.
+</Pregunta>

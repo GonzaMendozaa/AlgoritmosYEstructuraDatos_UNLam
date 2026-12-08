@@ -1,0 +1,184 @@
+---
+orden: 1
+titulo: Punteros
+corto: Punteros
+resumen: Qué guarda un puntero, los operadores & y *, aritmética de punteros, la relación con los vectores y el acceso a estructuras con ->.
+fuente: Punteros (Mendoza)
+unidades: [u0-repaso, u1-tda, u2-pila, u4-lista, u6-arbol]
+secciones:
+  - { id: definicion, titulo: Qué es un puntero }
+  - { id: operadores, titulo: Los operadores & y * }
+  - { id: parametros, titulo: Punteros como parámetros }
+  - { id: aritmetica, titulo: Aritmética de punteros }
+  - { id: vectores, titulo: Punteros y vectores }
+  - { id: estructuras, titulo: typedef y punteros a estructuras }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Todas las estructuras de la materia (pila dinámica, cola, lista, árbol) son nodos unidos por punteros. Si este tema está firme, el resto se apoya solo.</p>
+
+<h2 id="definicion">Qué es un puntero</h2>
+
+**Un puntero es una variable destinada a contener una dirección de memoria.** Esa dirección suele ser la de otra variable, y se dice que el puntero *apunta* a ella. Puede apuntar a cualquier cosa: un `int`, una estructura, un nodo, incluso una función.
+
+```c
+tipo_dato *nombre_puntero;
+```
+
+`tipo_dato` es el **tipo base**: el tipo de lo apuntado. El tamaño del puntero **no depende** de lo apuntado sino de la arquitectura: en 32 bits ocupa 4 bytes, porque tiene que guardar una dirección de 32 bits.
+
+| | Qué contiene | Ejemplo |
+|---|---|---|
+| Variable `x` | un valor | el contenido de `x` es 25 |
+| Puntero a `x` | la dirección de `x` | la dirección de `x` es 1502 |
+
+La variable se refiere a un valor **directamente**; el puntero, **indirectamente**. Una dirección y su contenido no son lo mismo.
+
+El `*` no se reparte en una declaración: cada puntero lleva el suyo.
+
+```c
+int *p;
+int *q;     /* dos punteros: uno por línea, más claro */
+int  n;     /* un int */
+```
+
+<h2 id="operadores">Los operadores & y *</h2>
+
+| Operador | Se lee | Devuelve |
+|---|---|---|
+| `&x` | "dirección de x" | la dirección de memoria de su operando |
+| `*p` | "contenido de lo apuntado por p" | la variable a la que apunta `p` |
+
+```c
+int  x;
+int *p;
+
+x = 25;
+p = &x;          /* p guarda la dirección de x */
+*p = 30;         /* cambia x a través de p: ahora x vale 30 */
+printf("x = %d, *p = %d\n", x, *p);
+printf("direccion de x: %p, valor de p: %p\n", (void *)&x, (void *)p);
+```
+
+`%p` muestra el valor de un puntero en hexadecimal. Cuando se declara un puntero contiene **basura**: no apunta a nada válido hasta que se le asigna una dirección (Code::Blocks avisa con un *warning* si se lo usa sin inicializar).
+
+El puntero debe apuntar a un elemento **del mismo tipo** que su tipo base: un `float *` no debe recibir la dirección de un `int`.
+
+<h2 id="parametros">Punteros como parámetros</h2>
+
+En C los argumentos se pasan **por valor**: la función recibe una copia. Para que una función modifique una variable de quien la llama, se le pasa la **dirección**. Es lo que hace `scanf("%d", &n)`, y lo que hace cada primitiva de los TDA: `apilar(&pila, ...)`.
+
+```c
+void intercambiar(int *a, int *b)
+{
+    int aux;
+
+    aux = *a;
+    *a = *b;
+    *b = aux;
+}
+
+/* uso: intercambiar(&v[j], &v[j + 1]); */
+```
+
+Cuando lo que hay que modificar ya es un puntero (por ejemplo, la cabeza de una lista), se pasa su dirección: un **puntero a puntero**. Por eso `tLista` es `tNodo *` y las primitivas reciben `tLista *`. El apunte de archivos usa el mismo truco en `abrirArchivo(FILE **fp, ...)`.
+
+<h2 id="aritmetica">Aritmética de punteros</h2>
+
+A un puntero se le puede sumar o restar un entero. La unidad **no es el byte** sino el tamaño del tipo base:
+
+```c
+float  vec[4];
+float *p;
+
+p = vec;
+p++;            /* avanza sizeof(float) bytes: ahora apunta a vec[1] */
+```
+
+Si `p` es un `float *` en la dirección 1000, `p + 1` es 1004, porque un `float` ocupa 4 bytes. Con un `char *` sería 1001. Por eso las funciones genéricas convierten el `void *` a `char *` antes de sumar: así avanzan de a un byte y multiplican por `tamElem` ([funciones genéricas](../t3-genericas/)).
+
+<h2 id="vectores">Punteros y vectores</h2>
+
+El nombre de un vector es un **puntero constante** a su primer elemento: `vec` es lo mismo que `&vec[0]`.
+
+| Expresión | Equivale a |
+|---|---|
+| `vec` | `&vec[0]` |
+| `p + i` | `&vec[i]` |
+| `*(p + i)` | `vec[i]` |
+
+```c
+int  vec[] = {1, 2, 3, 5, 8, 13, 21, 34};
+int *p;
+int  i;
+
+p = vec;
+for(i = 0; i < 8; i++)
+{
+    printf("%d %d\n", vec[i], *(p + i));    /* imprimen lo mismo */
+}
+```
+
+La diferencia: `p` se puede mover (`p++`), `vec` **no**, porque es constante donde se lo definió. Cuando se pasa `vec` a una función, la función recibe una **copia** de la dirección en un puntero común, y ahí sí puede usar aritmética.
+
+<h2 id="estructuras">typedef y punteros a estructuras</h2>
+
+`typedef` renombra un tipo. Delante de un `struct` mejora la legibilidad: en vez de `struct alumno alum;` alcanza con `tAlumno alum;`. Es la convención de la materia para todos los tipos.
+
+```c
+typedef struct
+{
+    int dia;
+    int mes;
+    int anio;
+} tFecha;
+
+tFecha  hoy;
+tFecha *p;
+
+p = &hoy;          /* a un puntero se le asigna la DIRECCIÓN de la estructura */
+(*p).mes = 12;     /* *p es hoy */
+p->mes = 12;       /* lo mismo, forma recomendada */
+```
+
+Regla de la cátedra: si a la izquierda hay **una estructura**, va `.`; si hay **un puntero** a estructura, va `->`. `p->mes` equivale a `(*p).mes` (los paréntesis hacen falta porque `.` tiene más precedencia que `*`).
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Usar un puntero sin inicializar"
+  mal={`int *p;\n*p = 10;    /* p tiene basura: escribe en cualquier lado */`}
+  bien={`int  x;\nint *p;\n\np = &x;\n*p = 10;`}>
+Un puntero recién declarado no apunta a nada. Primero se le asigna una dirección válida (de una variable o de un `malloc` controlado).
+</Comparacion>
+
+<Comparacion
+  titulo="Mover el nombre del vector"
+  mal={`int vec[5];\nvec++;      /* error: vec es constante */`}
+  bien={`int  vec[5];\nint *p;\n\np = vec;\np++;`}>
+El nombre del vector no se puede modificar. Para recorrer con aritmética se usa un puntero auxiliar.
+</Comparacion>
+
+<Comparacion
+  titulo="Punto en lugar de flecha"
+  mal={`tFecha *p = &hoy;\np.mes = 12;`}
+  bien={`tFecha *p = &hoy;\np->mes = 12;`}>
+`p` es un puntero, no una estructura: se accede con `->`.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="Si p es un int * que vale 2000 y un int ocupa 4 bytes, ¿cuánto vale p + 3?" opciones={['2003', '2012', '2006', 'Depende de lo apuntado']} correcta={1}>
+La aritmética de punteros avanza de a `sizeof(tipo base)`: 2000 + 3 × 4 = 2012.
+</Pregunta>
+
+<Pregunta pregunta="¿Cuál es equivalente a vec[i]?" opciones={['&amp;vec + i', '*(vec + i)', '*vec + i', 'vec + i']} correcta={1}>
+`vec + i` es la dirección del elemento i; con `*` se obtiene su contenido.
+</Pregunta>
+
+<Pregunta pregunta="Una función debe cambiar a qué nodo apunta la cabeza de una lista. ¿Qué recibe?" opciones={['El nodo', 'Un tNodo *', 'La dirección de la cabeza (tNodo **)', 'Nada: la cabeza es global']} correcta={2}>
+Para modificar una variable desde una función hay que pasar su dirección. Si la variable ya es un puntero, se pasa un puntero a puntero.
+</Pregunta>

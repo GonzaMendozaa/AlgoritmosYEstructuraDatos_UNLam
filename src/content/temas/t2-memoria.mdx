@@ -1,0 +1,172 @@
+---
+orden: 2
+titulo: Memoria dinámica
+corto: Memoria dinámica
+resumen: malloc y free, las tres reglas de la cátedra, el doble malloc de cada nodo genérico y cómo se libera sin perder memoria.
+fuente: Fuentes TDA Pila y apunte de Árboles
+unidades: [u0-repaso, u1-tda, u2-pila, u3-cola, u4-lista, u6-arbol]
+secciones:
+  - { id: estatica-dinamica, titulo: Estática vs. dinámica }
+  - { id: malloc-free, titulo: malloc y free }
+  - { id: reglas, titulo: Las tres reglas }
+  - { id: doble-malloc, titulo: El doble malloc del nodo }
+  - { id: liberar, titulo: Liberar un nodo y vaciar }
+  - { id: llena, titulo: ¿Cuándo está llena una estructura dinámica? }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Cada TDA de la materia tiene una versión estática (sobre un vector) y una dinámica (nodos pedidos en ejecución). Esta página junta lo que hay que saber de la segunda.</p>
+
+<h2 id="estatica-dinamica">Estática vs. dinámica</h2>
+
+| | Estática | Dinámica |
+|---|---|---|
+| Cuándo se fija el tamaño | al compilar (`char pila[TAM_PILA]`) | en ejecución, de a un nodo |
+| Límite | la capacidad del vector | la memoria disponible |
+| Crear | poner el tope o la cantidad en 0 | poner el puntero en `NULL` |
+| Vaciar / destruir | poner el tope en 0 | **liberar** cada nodo con `free` |
+| Puede fallar al insertar | si no hay lugar en el vector | si `malloc` devuelve `NULL` |
+
+El usuario del TDA no se entera: el `.h` es el mismo y las primitivas se llaman igual. Lo explica el apunte de TDA ([Unidad 1](../../unidades/u1-tda/)), y la comparación lado a lado está en la [pila](../../unidades/u2-pila/).
+
+<h2 id="malloc-free">malloc y free</h2>
+
+| Función (`<stdlib.h>`) | Qué hace |
+|---|---|
+| `void *malloc(size_t bytes)` | Reserva `bytes` contiguos y devuelve la dirección del primero, o `NULL` si no pudo. |
+| `void free(void *p)` | Devuelve la memoria reservada. `free(NULL)` no hace nada. |
+
+`malloc` devuelve `void *`: no sabe qué se va a guardar ahí. Por eso se le pide `sizeof` del tipo, y el cast `(tNodo *)` deja claro para qué es la memoria.
+
+```c
+tNodo *nue;
+
+if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL)
+{
+    fprintf(stderr, "ERROR - sin memoria.\n");
+    return SIN_MEM;
+}
+```
+
+<h2 id="reglas">Las tres reglas</h2>
+
+1. **Controlar el `NULL` de cada `malloc`.** Si falla y se usa igual, el programa escribe en la dirección 0.
+2. **Un `free` por cada `malloc`.** Lo que no se libera queda ocupado hasta que termina el programa (pérdida de memoria).
+3. **No usar la memoria después del `free`.** El puntero sigue teniendo la dirección, pero ya no es nuestra.
+
+<h2 id="doble-malloc">El doble malloc del nodo</h2>
+
+Los TDA de la materia son **genéricos**: guardan cualquier tipo de dato. El nodo no puede tener un campo `int`; tiene un `void *info` y el tamaño `tamInfo`. Insertar pide memoria **dos veces**: una para el nodo y otra para la información.
+
+```c
+typedef struct sNodo
+{
+    void           *info;
+    unsigned        tamInfo;
+    struct sNodo   *sig;
+} tNodo;
+
+int ponerEnPila(tPila *p, const void *d, unsigned cantBytes)
+{
+    tNodo *nue;
+
+    if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL ||
+       (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return 0;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    nue->sig = *p;
+    *p = nue;
+    return 1;
+}
+```
+
+Así lo explica el apunte de árboles, que usa el mismo patrón:
+
+- Si falla **el primer** `malloc`, la condición ya es verdadera y, por el `||`, el segundo **no se ejecuta**. Se llama a `free(nue)` con `nue == NULL`, que no hace nada.
+- Si falla **el segundo**, el nodo sí se reservó y `free(nue)` lo devuelve. No queda nada perdido.
+- Si los dos salen bien, se copia el dato con `memcpy` (no se guarda la dirección del dato del usuario: se guarda **una copia**).
+
+<h2 id="liberar">Liberar un nodo y vaciar</h2>
+
+Al sacar, se libera en el orden inverso: **primero la información, después el nodo**. Si se libera el nodo primero, `aux->info` ya no se puede leer.
+
+```c
+int sacarDePila(tPila *p, void *d, unsigned cantBytes)
+{
+    tNodo *aux = *p;
+
+    if(aux == NULL)
+    {
+        return 0;
+    }
+    *p = aux->sig;
+    memcpy(d, aux->info, minimo(cantBytes, aux->tamInfo));
+    free(aux->info);
+    free(aux);
+    return 1;
+}
+```
+
+`minimo(cantBytes, aux->tamInfo)` evita copiar más bytes de los que caben en el destino o de los que hay guardados. `vaciar` repite lo mismo para cada nodo hasta dejar el puntero en `NULL`; en el árbol se hace en **posorden** (primero los hijos, después la raíz), porque si se libera la raíz primero se pierden las direcciones de los hijos.
+
+<h2 id="llena">¿Cuándo está llena una estructura dinámica?</h2>
+
+Cuando no hay memoria para un nodo más. La fuente de la cátedra lo prueba pidiendo y devolviendo:
+
+```c
+int pilaLlena(const tPila *p, unsigned cantBytes)
+{
+    tNodo   *aux = (tNodo *)malloc(sizeof(tNodo));
+    void    *info = malloc(cantBytes);
+
+    free(aux);
+    free(info);
+    return aux == NULL || info == NULL;
+}
+```
+
+Después de los `free` solo se **compara** el valor de los punteros con `NULL`; no se accede a la memoria, así que no rompe la regla 3.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="No controlar el NULL"
+  mal={`nue = (tNodo *)malloc(sizeof(tNodo));\nnue->sig = *p;`}
+  bien={`if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL)\n{\n    return SIN_MEM;\n}\nnue->sig = *p;`}>
+Si no hay memoria, `nue` es `NULL` y `nue->sig` escribe en la dirección 0.
+</Comparacion>
+
+<Comparacion
+  titulo="Liberar el nodo antes que la información"
+  mal={`free(aux);\nfree(aux->info);    /* aux ya no es nuestro */`}
+  bien={`free(aux->info);\nfree(aux);`}>
+Después del primer `free`, leer `aux->info` es usar memoria liberada.
+</Comparacion>
+
+<Comparacion
+  titulo="Guardar la dirección en vez de una copia"
+  mal={`nue->info = (void *)d;    /* apunta al dato del usuario */`}
+  bien={`nue->info = malloc(cantBytes);\nmemcpy(nue->info, d, cantBytes);`}>
+Si el usuario reutiliza su variable (por ejemplo, en un ciclo de lectura), todos los nodos terminarían apuntando al mismo dato.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="Si falla el primer malloc de ponerEnPila, ¿qué pasa con el free(nue)?" opciones={['Libera memoria ajena', 'No hace nada, porque nue es NULL', 'Corta el programa', 'Libera la información']} correcta={1}>
+`free(NULL)` no hace nada. Por eso el mismo `free` sirve para los dos casos de error.
+</Pregunta>
+
+<Pregunta pregunta="¿En qué orden se libera un nodo genérico?" opciones={['Nodo y después info', 'Info y después nodo', 'Da igual', 'Solo el nodo']} correcta={1}>
+El campo `info` está dentro del nodo: hay que leerlo antes de devolver el nodo.
+</Pregunta>
+
+<Pregunta pregunta="¿Por qué el árbol se vacía en posorden?" opciones={['Es más rápido', 'Para liberar los hijos antes de perder sus direcciones', 'Porque así se insertaron', 'No importa el recorrido']} correcta={1}>
+Las direcciones de los hijos están guardadas en la raíz. Si se libera la raíz primero, no hay forma de llegar a ellos.
+</Pregunta>

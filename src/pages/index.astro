@@ -20,10 +20,7 @@ for (const s of cronograma) {
     tramos.push({ desde: s.numero, hasta: s.numero, tema: u ? u.data.corto : s.corto ?? s.tema, unidad: s.unidad, evaluacion: !!s.evaluacion });
   }
 }
-const transversales = [
-  'Punteros', 'Memoria dinámica', 'void* y funciones genéricas', 'Métodos de ordenamiento',
-  'Archivos binarios y de texto', 'Organización del código', 'Errores y buenas prácticas',
-];
+const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden - b.data.orden);
 ---
 <Base titulo="Inicio" seccion="inicio">
   <section class="heroe">
@@ -74,8 +71,8 @@ const transversales = [
 
   <h2 class="titulo-seccion"><span class="rotulo"><span class="num">03</span> Transversal</span>Base de la cursada</h2>
   <div class="caja transversales">
-    {transversales.map((t) => <span class="etiqueta">{t}</span>)}
-    <p class="suave chico" style="margin:0.6rem 0 0">Temas que se usan en todas las unidades. Se desarrollan dentro de cada unidad y como páginas propias en la próxima etapa.</p>
+    {transversales.map((t) => <a class="etiqueta" href={url(`/temas/${t.id}/`)}>{t.data.titulo}</a>)}
+    <p class="suave chico" style="margin:0.6rem 0 0">Temas que se usan en todas las unidades, cada uno con su página: teoría del apunte, código, errores comunes y autoevaluación. <a href={url('/temas/')}>Ver todos →</a></p>
   </div>
 </Base>
 
@@ -170,4 +167,6 @@ const transversales = [
   .tarjeta h3 { margin: 0 0 0.4rem; }
   .tarjeta > .rotulo:last-of-type { margin: auto 0 0.5rem; }
   .transversales .etiqueta { margin-bottom: 0.4rem; }
+  .transversales a.etiqueta { text-decoration: none; margin-right: 0.3rem; transition: border-color 160ms ease, color 160ms ease; }
+  .transversales a.etiqueta:hover { border-color: var(--senal); color: var(--texto); }
 </style>

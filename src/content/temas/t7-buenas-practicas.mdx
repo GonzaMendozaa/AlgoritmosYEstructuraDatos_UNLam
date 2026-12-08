@@ -1,0 +1,158 @@
+---
+orden: 7
+titulo: Errores y buenas prácticas
+corto: Buenas prácticas
+resumen: La lista de la cátedra con cada caso corregido. Es lo que se mira al corregir un parcial, además de que funcione.
+fuente: Errores y buenas prácticas a implementar
+unidades: [u0-repaso, u1-tda, u2-pila, u3-cola, u4-lista, u5-recursividad, u6-arbol]
+secciones:
+  - { id: entregas, titulo: Entregas y menús }
+  - { id: variables, titulo: Variables al inicio del bloque }
+  - { id: vectores, titulo: Vectores inicializados }
+  - { id: llaves, titulo: Llaves siempre }
+  - { id: nombres, titulo: Nombres expresivos }
+  - { id: magicos, titulo: Sin números mágicos }
+  - { id: lineas, titulo: Líneas de hasta 120 caracteres }
+  - { id: stderr, titulo: Errores por stderr }
+  - { id: float, titulo: Comparar float con tolerancia }
+  - { id: macros, titulo: Nada de lógica en macros }
+  - { id: lista, titulo: Lista para revisar antes de entregar }
+---
+import Comparacion from '../../components/Comparacion.astro';
+
+<p class="bajada suave">Cada punto es un error que la cátedra marcó en entregas reales. Todo el código de esta web los respeta: si algo de acá no se cumple en una solución, es un error de la web.</p>
+
+<h2 id="entregas">Entregas y menús</h2>
+
+- **Entregar con las bibliotecas de los TDA que se usan.** Si el `main.c` incluye `pila.h`, la entrega lleva `pila.h` y `pila.c`. Sin ellos no compila.
+- **El menú no termina después de una opción.** Elegida una opción, el programa vuelve al menú hasta que se elija salir; no hay que volver a ejecutar para probar otra.
+
+```c
+do
+{
+    opcion = mostrarMenu();
+    switch(opcion)
+    {
+        case OPC_APILAR:
+            /* ... */
+            break;
+        case OPC_DESAPILAR:
+            /* ... */
+            break;
+    }
+} while(opcion != OPC_SALIR);
+```
+
+<h2 id="variables">Variables al inicio del bloque</h2>
+
+<Comparacion
+  titulo="Declarar en el medio o dentro del for"
+  mal={`int i;\nprintf("Cantidad: ");\nint cant;\nscanf("%d", &cant);\nfor(int j = 0; j < cant; j++)`}
+  bien={`int i;\nint j;\nint cant;\n\nprintf("Cantidad: ");\nscanf("%d", &cant);\nfor(j = 0; j < cant; j++)`}>
+**Todas** las variables se declaran al principio del bloque. De un vistazo se ve qué usa la función.
+</Comparacion>
+
+<h2 id="vectores">Vectores inicializados</h2>
+
+<Comparacion
+  titulo="Dimensión repetida"
+  mal={`int x[7] = {1, 2, 3, 4, 5, 6, 7};`}
+  bien={`int x[] = {1, 2, 3, 4, 5, 6, 7};`}>
+No es un error, pero si se inicializa con los elementos la dimensión sobra: al agregar uno habría que acordarse de cambiar el 7.
+</Comparacion>
+
+<h2 id="llaves">Llaves siempre</h2>
+
+<Comparacion
+  titulo="if sin llaves"
+  mal={`if(x > 0)\n    printf("%d", x);\n    x--;`}
+  bien={`if(x > 0)\n{\n    printf("%d", x);\n    x--;\n}`}>
+Por no usar llaves, `x--` quedó **fuera** del `if` aunque la sangría diga lo contrario. No da error de compilación. Se usan llaves en todo `if`, `else`, `for` y `while`, aunque tengan una sola instrucción (Google Style Guide).
+</Comparacion>
+
+<h2 id="nombres">Nombres expresivos</h2>
+
+<Comparacion
+  titulo="Nombre difícil de leer"
+  mal={`char nomyap[50];`}
+  bien={`char nombreCompleto[TAM_NOMBRE];`}>
+Un buen nombre se entiende sin comentarios ni deducciones. Si hay que adivinar qué guarda, está mal. La cátedra recomienda *camelCase* y el capítulo 2 ("Nombres con sentido") de *Código limpio*.
+</Comparacion>
+
+<h2 id="magicos">Sin números mágicos</h2>
+
+<Comparacion
+  titulo="Un número suelto en el código"
+  mal={`char nombreCompleto[50];\n...\nfgets(nombreCompleto, 50, stdin);`}
+  bien={`#define TAM_MAX 50\n\nchar nombreCompleto[TAM_MAX];\n...\nfgets(nombreCompleto, TAM_MAX, stdin);`}>
+Con un `#define` el valor tiene nombre y se cambia en un solo lugar. Vale también para los códigos de retorno: `return SIN_MEM;` en vez de `return 0;`.
+</Comparacion>
+
+<h2 id="lineas">Líneas de hasta 120 caracteres</h2>
+
+Las líneas no pasan de 120 caracteres (Google Style Guide). Si un prototipo o una condición es más larga, se corta con un Enter y se alinea:
+
+```c
+int insertarEnOrdenArbolBinBusq(tArbolBinBusq *p, const void *d, unsigned tam,
+                                int (*cmp)(const void *, const void *));
+```
+
+<h2 id="stderr">Errores por stderr</h2>
+
+<Comparacion
+  titulo="Mensajes de error por la salida estándar"
+  mal={`printf("No se pudo abrir el archivo");`}
+  bien={`fprintf(stderr, "Error: %s\\n", mensajeDeError);\nperror("No se pudo abrir el archivo");`}>
+Los errores van al flujo de errores. Así no se mezclan con la salida del programa (que puede estar redirigida a un archivo).
+</Comparacion>
+
+<h2 id="float">Comparar float con tolerancia</h2>
+
+Los `float` se guardan en binario con el estándar IEEE 754, que es una aproximación: comparar con `==` o con trucos de conversión a `int` da resultados incorrectos. El caso de la cátedra: `1.2 - 1.21 = -0.01`, y `(int)(-0.01)` es `0`, así que "son iguales", lo cual es falso.
+
+```c
+#define TOLERANCIA 0.0000000001
+
+int compararFloat(float a, float b)
+{
+    if(fabsf(a - b) < TOLERANCIA)
+    {
+        return 0;
+    }
+    return a > b ? 1 : -1;
+}
+```
+
+Con `1.2` y `1.21`: `fabsf(-0.01)` es `0.01`, que no es menor que la tolerancia; `1.2 > 1.21` es falso; entonces `b` es mayor. Correcto.
+
+<h2 id="macros">Nada de lógica en macros</h2>
+
+Las macros son para constantes y definiciones simples. La lógica compleja va en una **función** (genérica si hace falta): se puede depurar paso a paso y los errores del compilador señalan la línea real.
+
+<Comparacion
+  titulo="Una macro con lógica"
+  mal={`#define BUSCAR_MAYOR(V, N, M) { int _i; M = V[0];\\\n    for(_i = 1; _i < N; _i++) if(V[_i] > M) M = V[_i]; }`}
+  bien={`int buscarMayor(const int *v, int cant)\n{\n    int i;\n    int mayor = v[0];\n\n    for(i = 1; i < cant; i++)\n    {\n        if(v[i] > mayor)\n        {\n            mayor = v[i];\n        }\n    }\n    return mayor;\n}`}>
+`minimo(X, Y)` del apunte de pila es un caso aceptable: una sola expresión simple.
+</Comparacion>
+
+<h2 id="lista">Lista para revisar antes de entregar</h2>
+
+<ul class="revision">
+  <li><label><input type="checkbox" /> <span>Están todos los <code>.h</code> y <code>.c</code> de los TDA que uso.</span></label></li>
+  <li><label><input type="checkbox" /> <span>El menú vuelve a mostrarse hasta elegir salir.</span></label></li>
+  <li><label><input type="checkbox" /> <span>Todas las variables están al inicio de su bloque (ninguna dentro de un <code>for</code>).</span></label></li>
+  <li><label><input type="checkbox" /> <span>Todo <code>if</code>, <code>else</code>, <code>for</code> y <code>while</code> tiene llaves.</span></label></li>
+  <li><label><input type="checkbox" /> <span>No hay números sueltos: tamaños y códigos de retorno son <code>#define</code>.</span></label></li>
+  <li><label><input type="checkbox" /> <span>Los nombres se entienden sin comentarios.</span></label></li>
+  <li><label><input type="checkbox" /> <span>Ninguna línea pasa de 120 caracteres.</span></label></li>
+  <li><label><input type="checkbox" /> <span>Los errores salen por <code>stderr</code>.</span></label></li>
+  <li><label><input type="checkbox" /> <span>Cada <code>malloc</code> controla el <code>NULL</code> y tiene su <code>free</code>; cada <code>fopen</code>, su <code>fclose</code>.</span></label></li>
+  <li><label><input type="checkbox" /> <span>Los <code>float</code> se comparan con tolerancia.</span></label></li>
+</ul>
+
+<style>{`
+  .revision { list-style: none; padding: 0; }
+  .revision li { padding: 0.3rem 0; border-bottom: 1px solid var(--borde); }
+  .revision label { display: flex; gap: 0.6rem; align-items: baseline; cursor: pointer; }
+`}</style>

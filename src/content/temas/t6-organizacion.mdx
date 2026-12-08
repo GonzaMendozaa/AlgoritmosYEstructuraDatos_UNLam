@@ -1,0 +1,168 @@
+---
+orden: 6
+titulo: Organización del código
+corto: Organización
+resumen: "De un main que repite código a funciones, prototipos, bibliotecas .h/.c con guardas #ifndef y un espacio de trabajo con biblioteca propia."
+fuente: Organización del código (Pezzola)
+unidades: [u1-tda, u2-pila, u3-cola, u4-lista, u6-arbol]
+secciones:
+  - { id: problema, titulo: El problema de copiar y pegar }
+  - { id: funciones, titulo: Separar en funciones }
+  - { id: prototipos, titulo: Prototipos }
+  - { id: archivos, titulo: Archivos .h y .c }
+  - { id: preprocesador, titulo: Directivas del preprocesador }
+  - { id: biblioteca, titulo: Una biblioteca propia }
+  - { id: tda, titulo: Cómo se aplica a los TDA }
+  - { id: autoevaluacion, titulo: Autoevaluación }
+---
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo del apunte: mejorar la organización del código, proponer una estructura del espacio de trabajo y facilitar la reutilización. Es también como se entregan los TDA en los parciales: <code>.h</code>, <code>.c</code> y <code>main.c</code>.</p>
+
+<h2 id="problema">El problema de copiar y pegar</h2>
+
+El apunte parte de un programa que calcula un factorial en el `main`. Cuando hace falta calcular otro, lo más rápido es copiar y pegar el bloque. El problema aparece cuando se descubre un error (por ejemplo, que `int` no alcanza y hay que usar `double`): hay que corregirlo **en cada copia**, y alguna se olvida.
+
+<h2 id="funciones">Separar en funciones</h2>
+
+C propone separar en funciones cada procedimiento identificable. Hay dos usos:
+
+- **Claridad:** partir la solución en módulos. Un programa con menús tiene `menuPrincipal`, `submenuAltas`, etc.
+- **Biblioteca:** funciones que resuelven un problema general y se usan muchas veces. Tienen que resolver **solo** ese problema y recibir **todo por parámetro**, sin leer del teclado ni de globales: así sirven igual si el dato viene del teclado, de un archivo o de un cálculo.
+
+```c
+double factorial(int n)
+{
+    double fact = 1;
+
+    if(n < 0)
+    {
+        return 0;
+    }
+    for(; n > 1; n--)
+    {
+        fact *= n;
+    }
+    return fact;
+}
+
+double combinatorio(int m, int n)
+{
+    return factorial(m) / (factorial(n) * factorial(m - n));
+}
+```
+
+`combinatorio` es el ejemplo de reutilización del apunte: se construye sobre `factorial` sin repetir nada.
+
+<h2 id="prototipos">Prototipos</h2>
+
+El compilador necesita conocer la firma de una función **antes** de la llamada para validar los argumentos y el tipo de retorno. Si la función está definida después del `main`, se declara arriba su **prototipo**:
+
+```c
+double factorial(int n);    /* prototipo */
+
+int main()
+{
+    /* ... usa factorial ... */
+    return 0;
+}
+
+double factorial(int n)
+{
+    /* ... */
+}
+```
+
+<h2 id="archivos">Archivos .h y .c</h2>
+
+| Archivo | Qué contiene |
+|---|---|
+| `.h` (encabezado) | **cómo se usa**: `#define` de constantes y códigos de retorno, `typedef` y prototipos |
+| `.c` (código) | **qué hace**: las definiciones de las funciones, y las funciones internas que nadie más debe usar |
+
+```c
+/* matematica.h */
+#ifndef MATEMATICA_H_INCLUDED
+#define MATEMATICA_H_INCLUDED
+
+double factorial(int n);
+double combinatorio(int m, int n);
+
+#endif // MATEMATICA_H_INCLUDED
+```
+
+```c
+/* matematica.c */
+#include "matematica.h"
+
+double factorial(int n)
+{
+    /* ... */
+}
+```
+
+```c
+/* main.c */
+#include <stdio.h>
+#include <stdlib.h>
+#include "matematica.h"
+```
+
+El `.c` incluye su propio `.h`: así no importa en qué orden estén escritas las funciones. En Code::Blocks alcanza con que todos los archivos estén en el **mismo proyecto** para que se compilen juntos.
+
+<h2 id="preprocesador">Directivas del preprocesador</h2>
+
+El preprocesador corre **antes** de compilar e interpreta todo lo que empieza con `#`.
+
+| Directiva | Qué hace |
+|---|---|
+| `#include <archivo.h>` | copia el contenido del archivo, buscándolo en las carpetas de bibliotecas del compilador |
+| `#include "archivo.h"` | igual, pero lo busca **a partir de la carpeta del archivo** que tiene el `#include` |
+| `#define CLAVE valor` | reemplaza cada aparición de `CLAVE` por `valor` (solo texto; puede tener parámetros) |
+| `#if` / `#else` / `#endif` | decide qué código ve el compilador |
+| `#ifndef MACRO` | verdadero si `MACRO` todavía no se definió |
+
+`#include` **solo copia**. Si un `.h` se incluye dos veces (por ejemplo, desde `main.c` y desde otro `.h`), sus `typedef` quedarían repetidos y no compilaría. La **guarda** `#ifndef` / `#define` / `#endif` lo evita: la primera vez define la macro y la segunda saltea todo el contenido.
+
+<h2 id="biblioteca">Una biblioteca propia</h2>
+
+Cuando una función (validar una fecha, abrir un archivo) empieza a usarse en varios proyectos, el apunte propone un **espacio de trabajo** con una carpeta de biblioteca compartida:
+
+```text
+EspacioDeTrabajo/
+├── Biblioteca/
+│   ├── matematica.h
+│   └── matematica.c
+├── Proyecto1/
+│   └── main.c
+└── Proyecto2/
+    └── main.c
+```
+
+Solo cambia el `#include` del `main.c`:
+
+```c
+#include "../Biblioteca/matematica.h"
+```
+
+El `#include "matematica.h"` de `matematica.c` **no cambia**: la ruta se toma desde el archivo donde está escrito, no desde el proyecto.
+
+<h2 id="tda">Cómo se aplica a los TDA</h2>
+
+Cada TDA de la materia sigue este esquema: `pila.h` con los tipos y los prototipos de las primitivas, `pila.c` con la implementación (estática o dinámica, el `main` no se entera), y un `main.c` que solo usa las primitivas. La guía de errores de la cátedra marca un descuido frecuente: **entregar sin incluir las bibliotecas de los TDA que se usan**.
+
+En esta web, cada solución de la guía está separada igual. El [compilador](../../compilador/) trabaja igual: un proyecto con varios archivos `.c` y `.h`.
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Qué va en un archivo .h?" opciones={['Las definiciones de todas las funciones', 'Los typedef, los #define y los prototipos', 'El main', 'Las variables globales del programa']} correcta={1}>
+El `.h` dice cómo se usa la biblioteca; el `.c` dice qué hace.
+</Pregunta>
+
+<Pregunta pregunta="¿Para qué sirve el #ifndef MATEMATICA_H_INCLUDED?" opciones={['Para compilar más rápido', 'Para que el contenido del .h no se copie dos veces', 'Para ocultar funciones', 'Para que el .c no se compile']} correcta={1}>
+`#include` solo copia texto. La guarda hace que la segunda inclusión no agregue nada.
+</Pregunta>
+
+<Pregunta pregunta="El main.c está en Proyecto1 y la biblioteca en ../Biblioteca. ¿Qué include usa matematica.c para su propio .h?" opciones={['"../Biblioteca/matematica.h"', '"matematica.h"', '&lt;matematica.h&gt;', 'No lo incluye']} correcta={1}>
+La ruta entre comillas es relativa al archivo que tiene el `#include`, y `matematica.c` está en la misma carpeta que su `.h`.
+</Pregunta>

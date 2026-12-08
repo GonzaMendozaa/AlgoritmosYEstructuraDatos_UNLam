@@ -40,4 +40,17 @@ const examenes = defineCollection({
   }),
 });
 
-export const collections = { unidades, ejercicios, examenes };
+const temas = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/temas' }),
+  schema: z.object({
+    orden: z.number(),
+    titulo: z.string(),
+    corto: z.string(),
+    resumen: z.string(),
+    fuente: z.string(),          // apunte de la cátedra en el que se basa
+    unidades: z.array(z.string()).default([]),   // ids de unidades donde se usa
+    secciones: z.array(z.object({ id: z.string(), titulo: z.string() })),
+  }),
+});
+
+export const collections = { unidades, ejercicios, examenes, temas };
