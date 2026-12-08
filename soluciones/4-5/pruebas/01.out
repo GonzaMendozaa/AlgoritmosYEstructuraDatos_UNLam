@@ -1,0 +1,24 @@
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+valor en (3, 4): 2
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+valor en (2, 2): 0
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+(9, 0) esta fuera de la matriz
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+fila 3:   5   0   0   0   2   0   0   0
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+fila 2:   0   0   0   0   0   0   0   0
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+columna 2:   3   0   0   0   9   0
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+columna 5:   0   0   0   0   0   0
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+   0   0   3   0   0   0   0   0
+   0   0   0   0   0   0   0   7
+   0   0   0   0   0   0   0   0
+   5   0   0   0   2   0   0   0
+   0   0   9   0   0   0   0   0
+   0   1   0   0   0   0   4   0
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --
+opcion invalida
+-- 1 valor  2 fila  3 columna  4 matriz  0 salir --

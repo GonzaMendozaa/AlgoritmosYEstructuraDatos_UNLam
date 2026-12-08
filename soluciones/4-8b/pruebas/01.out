@@ -1,0 +1,49 @@
+== insertarAlFinal / insertarAlComienzo (alternando) ==
+Codigo Descripcion     Cant.
+    20 Clavo             100
+    10 Arandela            5
+    30 Tuerca             10
+    50 Bulon               7
+    40 Tornillo           12
+De derecha a izquierda:
+Codigo Descripcion     Cant.
+    40 Tornillo           12
+    50 Bulon               7
+    30 Tuerca             10
+    10 Arandela            5
+    20 Clavo             100
+
+== ordenarLista por codigo ==
+Codigo Descripcion     Cant.
+    10 Arandela            5
+    20 Clavo             100
+    30 Tuerca             10
+    40 Tornillo           12
+    50 Bulon               7
+vaciarLista: 5 nodos
+
+== insertarEnOrden (el repetido acumula la cantidad) ==
+codigo 10 repetido: se acumula
+Codigo Descripcion     Cant.
+    10 Arandela            8
+    20 Clavo             100
+    30 Tuerca             10
+    40 Tornillo           12
+    50 Bulon               7
+
+== buscarPorClave (la lista apunta al ultimo tratado) ==
+40 -> Tornillo, 12
+10 (buscando hacia atras desde el 40) -> Arandela, 8
+35 -> 0 (no esta)
+
+== eliminarPorClave ==
+eliminar 30: 1 (Tuerca)
+eliminar 50 (el ultimo): 1
+eliminar 10 (el primero): 1
+Codigo Descripcion     Cant.
+    20 Clavo             100
+    40 Tornillo           12
+Codigo Descripcion     Cant.
+    40 Tornillo           12
+    20 Clavo             100
+vaciarLista: 2 nodos, listaVacia 1

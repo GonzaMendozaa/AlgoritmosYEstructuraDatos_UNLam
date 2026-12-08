@@ -1,0 +1,9 @@
+pilaVacia 1, colaVacia 1
+Entran: 1 2 3 4 5 6
+verTope: 6
+verPrimeroCola: 1
+Salen de la pila (la mitad): 6 5 4
+Salen de la cola (todos): 1 2 3 4 5 6
+colaVacia 1, sacarDeCola con la cola vacia: 0
+Despues de vaciarPila: pilaVacia 1, verTope 0
+Despues de vaciarCola: colaVacia 1

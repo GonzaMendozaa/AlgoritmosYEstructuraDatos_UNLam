@@ -1,0 +1,50 @@
+######## Lista NO ordenada ########
+[7 siete-a] [3 tres-a] [9 nueve] [7 siete-b] [1 uno] [7 siete-c] [3 tres-b] [5 cinco] 
+-- buscarClave / buscarClaveRec (sin eliminar) --
+iterativa clave 7: 1 -> siete-a
+recursiva clave 5: 1 -> cinco
+iterativa clave 4: 0
+recursiva clave 4: 0
+
+-- buscarClaveN / buscarClaveNRec --
+ocurrencia 1 de 7 (iterativa): siete-a / (recursiva): siete-a
+ocurrencia 2 de 7 (iterativa): siete-b / (recursiva): siete-b
+ocurrencia 3 de 7 (iterativa): siete-c / (recursiva): siete-c
+ocurrencia 4 de 7: no existe
+
+-- contarClave / contarClaveRec --
+iterativa, cuantas 7: 3
+recursiva, cuantas 3: 2
+
+-- eliminando --
+buscarClaveRec elimina un 3: 1 (tres-a)
+contarClave elimina todos los 7: 3
+contarClaveRec elimina los 3 que quedan: 1
+buscarClave elimina el 9: 1
+Queda:
+[1 uno] [5 cinco] 
+######## Lista ORDENADA por clave ########
+[1 uno] [3 tres-a] [3 tres-b] [5 cinco] [7 siete-a] [7 siete-b] [7 siete-c] [9 nueve] 
+-- buscarClave / buscarClaveRec (sin eliminar) --
+iterativa clave 7: 1 -> siete-a
+recursiva clave 5: 1 -> cinco
+iterativa clave 4: 0
+recursiva clave 4: 0
+
+-- buscarClaveN / buscarClaveNRec --
+ocurrencia 1 de 7 (iterativa): siete-a / (recursiva): siete-a
+ocurrencia 2 de 7 (iterativa): siete-b / (recursiva): siete-b
+ocurrencia 3 de 7 (iterativa): siete-c / (recursiva): siete-c
+ocurrencia 4 de 7: no existe
+
+-- contarClave / contarClaveRec --
+iterativa, cuantas 7: 3
+recursiva, cuantas 3: 2
+
+-- eliminando --
+buscarClaveRec elimina un 3: 1 (tres-a)
+contarClave elimina todos los 7: 3
+contarClaveRec elimina los 3 que quedan: 1
+buscarClave elimina el 9: 1
+Queda:
+[1 uno] [5 cinco] 

@@ -1,0 +1,61 @@
+Lista creada. listaVacia: 1
+
+== ponerAlComienzo (pares) y ponerAlFinal (impares) ==
+comienzo: TOR-001
+final:    CLA-010
+comienzo: MAR-003
+final:    DES-020
+comienzo: PIN-007
+Codigo  Descripcion    
+PIN-007 Pinza          
+MAR-003 Martillo 1 kg  
+TOR-001 Tornillo 3/4   
+CLA-010 Clavo 2 pulg   
+DES-020 Destornillador 
+mostrarLista mostro 5 nodos.
+
+verPrimeroLista: PIN-007
+verUltimoLista:  DES-020
+sacarPrimeroLista: PIN-007
+sacarUltimoLista:  DES-020
+Codigo  Descripcion    
+MAR-003 Martillo 1 kg  
+TOR-001 Tornillo 3/4   
+CLA-010 Clavo 2 pulg   
+Quedan 3 nodos.
+
+== vaciarLista: se liberaron 3 nodos. listaVacia: 1 ==
+
+== insertarEnOrden por codigo (el lote se carga dos veces) ==
+TOR-001: CLA_DUP, no se inserta de nuevo
+CLA-010: CLA_DUP, no se inserta de nuevo
+MAR-003: CLA_DUP, no se inserta de nuevo
+DES-020: CLA_DUP, no se inserta de nuevo
+PIN-007: CLA_DUP, no se inserta de nuevo
+Codigo  Descripcion    
+CLA-010 Clavo 2 pulg   
+DES-020 Destornillador 
+MAR-003 Martillo 1 kg  
+PIN-007 Pinza          
+TOR-001 Tornillo 3/4   
+
+== ponerAlComienzo y despues ordenarLista ==
+Antes:
+Codigo  Descripcion    
+PIN-007 Pinza          
+DES-020 Destornillador 
+MAR-003 Martillo 1 kg  
+CLA-010 Clavo 2 pulg   
+TOR-001 Tornillo 3/4   
+Despues:
+Codigo  Descripcion    
+CLA-010 Clavo 2 pulg   
+DES-020 Destornillador 
+MAR-003 Martillo 1 kg  
+PIN-007 Pinza          
+TOR-001 Tornillo 3/4   
+Codigo  Descripcion    
+CLA-010 Clavo 2 pulg   
+Con sacarUltimoLista hasta dejar uno: quedan 1
+Y sacando el ultimo: listaVacia 1
+sacarUltimoLista con la lista vacia devuelve 0

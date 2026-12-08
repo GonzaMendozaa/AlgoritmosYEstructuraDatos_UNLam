@@ -1,0 +1,30 @@
+== datos1: insertarEnOrden ==
+Ordenado:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0005 Clavo 1 pulg    Ferreteria Sur  10/03/2026 10/01/2029   750      1.90      3.00
+LLA0009 Llave 9 mm      Bulonera Norte  03/03/2026 01/03/2030    40    900.00   1350.00
+PIN0002 Pinza           Bulonera Norte  20/05/2026 01/03/2030    30   4300.00   6100.00
+TOR0000 Tornillo corto  Ferreteria Sur  01/03/2026 01/03/2030    90     12.00     18.00
+TOR0001 Tornillo largo  Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2031    12   8500.00  12000.00
+MEC0004 Mechas x4       Herramientas SA 08/04/2026 15/04/2031    25   3200.00   4600.00
+
+== datos2: ponerAlComienzo + ordenarLista ==
+Cargada (al comienzo, queda invertida):
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2031    12   8500.00  12000.00
+LLA0009 Llave 9 mm      Bulonera Norte  03/03/2026 01/03/2030    40    900.00   1350.00
+TOR0001 Tornillo largo  Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+MEC0004 Mechas x4       Herramientas SA 08/04/2026 15/04/2031    25   3200.00   4600.00
+PIN0002 Pinza           Bulonera Norte  20/05/2026 01/03/2030    30   4300.00   6100.00
+CLA0005 Clavo 1 pulg    Ferreteria Sur  10/03/2026 10/01/2029   750      1.90      3.00
+TOR0000 Tornillo corto  Ferreteria Sur  01/03/2026 01/03/2030    90     12.00     18.00
+Ordenado:
+Codigo  Descripcion     Proveedor       Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0005 Clavo 1 pulg    Ferreteria Sur  10/03/2026 10/01/2029   750      1.90      3.00
+LLA0009 Llave 9 mm      Bulonera Norte  03/03/2026 01/03/2030    40    900.00   1350.00
+PIN0002 Pinza           Bulonera Norte  20/05/2026 01/03/2030    30   4300.00   6100.00
+TOR0000 Tornillo corto  Ferreteria Sur  01/03/2026 01/03/2030    90     12.00     18.00
+TOR0001 Tornillo largo  Ferreteria Sur  01/03/2026 01/03/2030   120     15.50     22.00
+MAR0003 Martillo 1kg    Herramientas SA 15/04/2026 15/04/2031    12   8500.00  12000.00
+MEC0004 Mechas x4       Herramientas SA 08/04/2026 15/04/2031    25   3200.00   4600.00

@@ -1,0 +1,5 @@
+lista: 1 2 3 4 
+reduce sumar: 10
+reduce multiplicar: 24
+reduce mayor: 4
+reduce restar (((a - b) - c) - ...): -8

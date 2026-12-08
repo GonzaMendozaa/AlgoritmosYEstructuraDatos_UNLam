@@ -1,0 +1,252 @@
+---
+// Visualizador de la lista: la figura isométrica (qué hace) y la memoria dinámica
+// (dónde quedan los nodos: no están contiguos, solo los une el campo sig).
+import '../lib/iso/iso.css';
+---
+<section class="viz-lista caja" aria-label="Visualizador de lista">
+  <div class="controles">
+    <label>valor <input type="number" class="valor" value="20" min="-999" max="999" /></label>
+    <span class="grupo">
+      <button class="boton primario" data-op="ponerAlComienzo">ponerAlComienzo</button>
+      <button class="boton" data-op="ponerAlFinal">ponerAlFinal</button>
+      <button class="boton" data-op="insertarEnOrden">insertarEnOrden</button>
+    </span>
+    <span class="grupo">
+      <button class="boton" data-op="sacarPrimeroLista">sacarPrimeroLista</button>
+      <button class="boton" data-op="sacarUltimoLista">sacarUltimoLista</button>
+      <button class="boton" data-op="eliminarPorClave">eliminarPorClave</button>
+    </span>
+    <span class="grupo">
+      <button class="boton" data-op="verPrimeroLista">verPrimeroLista</button>
+      <button class="boton" data-op="verUltimoLista">verUltimoLista</button>
+      <button class="boton" data-op="buscarPorClave">buscarPorClave</button>
+      <button class="boton" data-op="mostrarLista">mostrarLista</button>
+    </span>
+    <span class="grupo">
+      <button class="boton" data-op="ordenarLista">ordenarLista</button>
+      <button class="boton" data-op="listaVacia">listaVacia</button>
+      <button class="boton" data-op="vaciarLista">vaciarLista</button>
+    </span>
+  </div>
+  <div class="conceptual">
+    <h3>Qué hace <span class="suave chico">la operación, sin detalles de memoria</span></h3>
+    <div class="vista-conceptual iso" data-theme="light"></div>
+  </div>
+  <div class="memoria">
+    <h3>Dónde quedan los nodos <span class="suave chico">cada malloc devuelve una dirección cualquiera: los nodos no están contiguos, solo los une sig</span></h3>
+    <div class="heap" aria-live="polite"></div>
+    <p class="estado chico"></p>
+  </div>
+  <div class="registro chico"><b>Llamadas:</b> <span class="llamadas suave">crearLista(&amp;lista);</span></div>
+</section>
+
+<script>
+  import { crearFiguraLista, CAPACIDAD } from '../visualizadores/lista/figura';
+
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  interface Nodo { dir: number; info: number }
+
+  document.querySelectorAll<HTMLElement>('.viz-lista').forEach((raiz) => {
+    const vista = crearFiguraLista(raiz.querySelector<HTMLElement>('.vista-conceptual')!, reducido);
+    const heap = raiz.querySelector<HTMLElement>('.heap')!;
+    const estado = raiz.querySelector<HTMLElement>('.estado')!;
+    const llamadas = raiz.querySelector<HTMLElement>('.llamadas')!;
+    const inputValor = raiz.querySelector<HTMLInputElement>('.valor')!;
+    const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-op]')];
+
+    const lista: Nodo[] = [];
+    let animando = false;
+    // direcciones de memoria inventadas pero creíbles: cada nodo en un lugar distinto del heap
+    const libres = [0x1f40, 0x2a10, 0x1b80, 0x3370, 0x22c0, 0x2e50, 0x1d20, 0x3a90, 0x2610, 0x31e0];
+    let proxima = 0;
+    const hex = (n: number) => `0x${n.toString(16)}`;
+
+    function pintar(nuevo?: number) {
+      const porDir = [...lista].sort((a, b) => a.dir - b.dir);
+      heap.innerHTML = porDir.map((n) => {
+        const i = lista.indexOf(n);
+        const sig = lista[i + 1];
+        return `<div class="nodo${n.dir === nuevo ? ' nuevo' : ''}${i === 0 ? ' primero' : ''}">`
+          + `<span class="dir">${hex(n.dir)}</span>`
+          + `<span class="campo"><span class="t">info</span>${n.info}</span>`
+          + `<span class="campo sig"><span class="t">sig</span>${sig ? hex(sig.dir) : 'NULL'}</span>`
+          + `<span class="pos">${i + 1}º</span></div>`;
+      }).join('') || '<p class="suave chico vacio">No hay nodos reservados.</p>';
+      estado.textContent = `lista = ${lista.length ? hex(lista[0].dir) : 'NULL'}`
+        + (lista.length ? `  ·  recorrido: ${lista.map((n) => n.info).join(' → ')} → NULL` : '  (lista vacía)');
+    }
+
+    function reservar(info: number): Nodo {
+      const dir = libres[proxima % libres.length] + 0x400 * Math.floor(proxima / libres.length);
+      proxima++;
+      return { dir, info };
+    }
+
+    function registrar(texto: string) {
+      llamadas.textContent = `${llamadas.textContent}  ·  ${texto}`.split('  ·  ').slice(-4).join('  ·  ');
+    }
+
+    const nuevoValor = () => { inputValor.value = String(Math.floor(Math.random() * 90) + 10); };
+
+    async function ejecutar(op: string) {
+      if (animando) return;
+      animando = true;
+      botones.forEach((b) => { b.disabled = true; });
+      const valor = Number(inputValor.value) || 0;
+      const llena = lista.length >= CAPACIDAD;
+      try {
+        switch (op) {
+          case 'ponerAlComienzo':
+          case 'ponerAlFinal': {
+            const pos = op === 'ponerAlComienzo' ? 0 : lista.length;
+            registrar(`${op}(&lista, &valor /* ${valor} */, sizeof(int)) → ${llena ? 0 : 1}`);
+            if (llena) {
+              await vista.poner(pos, valor, 'llena', `No hay más lugar en la figura (en la lista dinámica sería listaLlena: malloc devuelve NULL). ${op} devuelve 0.`);
+              break;
+            }
+            const n = reservar(valor);
+            lista.splice(pos, 0, n);
+            pintar(n.dir);
+            await vista.poner(pos, valor, 'ok', pos === 0
+              ? `${valor} se engancha adelante: su sig apunta al que era primero y lista pasa a apuntarlo a él.`
+              : `${valor} se engancha atrás: se avanza hasta el último (el que tiene sig en NULL) y su sig pasa a apuntar al nuevo.`);
+            nuevoValor();
+            break;
+          }
+          case 'insertarEnOrden': {
+            let pos = 0;
+            while (pos < lista.length && lista[pos].info < valor) pos++;
+            const dup = lista[pos]?.info === valor;
+            const rc = dup ? 'CLA_DUP' : llena ? 'SIN_MEM' : 'TODO_BIEN';
+            registrar(`insertarEnOrden(&lista, &valor /* ${valor} */, sizeof(int), cmp, NULL) → ${rc}`);
+            if (dup) {
+              await vista.poner(pos, valor, 'dup', `${valor} ya está en la lista: sin función de acumular, insertarEnOrden devuelve CLA_DUP y no crea otro nodo.`);
+              break;
+            }
+            if (llena) {
+              await vista.poner(pos, valor, 'llena', 'No hay más lugar en la figura: insertarEnOrden devuelve SIN_MEM.');
+              break;
+            }
+            const n = reservar(valor);
+            lista.splice(pos, 0, n);
+            pintar(n.dir);
+            await vista.poner(pos, valor, 'ok', pos === 0
+              ? `${valor} es menor que todos: queda primero.`
+              : `Se avanza mientras el siguiente sea menor que ${valor}. El nuevo se engancha entre ${lista[pos - 1].info} y ${lista[pos + 1] ? lista[pos + 1].info : 'NULL'}: solo cambian dos punteros.`);
+            nuevoValor();
+            break;
+          }
+          case 'sacarPrimeroLista':
+          case 'sacarUltimoLista': {
+            const pos = op === 'sacarPrimeroLista' ? 0 : lista.length - 1;
+            const n = lista[pos];
+            registrar(`${op}(&lista, &d, sizeof(int)) → ${n ? 1 : 0}${n ? ` · d = ${n.info}` : ''}`);
+            if (n) { lista.splice(pos, 1); pintar(); }
+            await vista.sacar(pos, n?.info, !n
+              ? `Lista vacía: ${op} devuelve 0 y no toca d.`
+              : pos === 0
+                ? `Sale el primero (${n.info}): se copia en d, lista pasa a apuntar al siguiente y se libera el nodo.`
+                : `Para sacar el último hay que recorrer hasta el anteúltimo: su sig queda en NULL. ${n.info} se copia en d y se libera.`);
+            break;
+          }
+          case 'verPrimeroLista':
+          case 'verUltimoLista': {
+            const pos = op === 'verPrimeroLista' ? 0 : lista.length - 1;
+            const n = lista[pos];
+            registrar(`${op}(&lista, &d, sizeof(int)) → ${n ? 1 : 0}${n ? ` · d = ${n.info}` : ''}`);
+            await vista.ver(pos, n?.info, !n
+              ? `Lista vacía: ${op} devuelve 0 y no toca d.`
+              : `${op} copia ${n.info} en d y la lista no cambia${pos > 0 ? ' (para llegar al último se recorre toda la lista)' : ''}.`);
+            break;
+          }
+          case 'buscarPorClave':
+          case 'eliminarPorClave': {
+            const pos = lista.findIndex((n) => n.info === valor);
+            const ok = pos >= 0;
+            registrar(`${op}(&lista, &d /* clave ${valor} */, sizeof(int), cmp) → ${ok ? 1 : 0}`);
+            await vista.buscar(ok ? pos : lista.length - 1, ok, ok
+              ? `Se encontró ${valor} en el nodo ${pos + 1}${op === 'eliminarPorClave' ? ': se copia en d y se desengancha.' : ': se copia en d.'}`
+              : `${valor} no está: se llegó a NULL sin encontrarlo y la función devuelve 0.`);
+            if (ok && op === 'eliminarPorClave') {
+              lista.splice(pos, 1);
+              pintar();
+              await vista.sacar(pos, valor, `El anterior pasa a apuntar al siguiente del eliminado (${lista[pos] ? lista[pos].info : 'NULL'}) y se libera el nodo de ${valor}.`);
+            } else if (ok) {
+              await vista.ver(pos, valor, `buscarPorClave copia ${valor} en d sin sacarlo de la lista.`);
+            }
+            break;
+          }
+          case 'mostrarLista': {
+            registrar(`mostrarLista(&lista, mostrarEntero) → ${lista.length}`);
+            await vista.recorrer(lista.length
+              ? `act arranca en el primero y avanza con act = act->sig hasta NULL: ${lista.map((n) => n.info).join(' ')}.`
+              : 'Lista vacía: act arranca en NULL y no se muestra nada.');
+            break;
+          }
+          case 'ordenarLista': {
+            const orden = lista.map((_, i) => i).sort((a, b) => lista[a].info - lista[b].info);
+            const yaOrdenada = orden.every((v, i) => v === i);
+            registrar('ordenarLista(&lista, cmp)');
+            const nuevos = orden.map((i) => lista[i]);
+            lista.splice(0, lista.length, ...nuevos);
+            pintar();
+            await vista.ordenar(orden, lista.length < 2
+              ? 'Con menos de dos nodos ya está ordenada.'
+              : yaOrdenada ? 'Ya estaba ordenada: no cambia nada.' : 'Se reenganchan los nodos de menor a mayor. Los nodos no se mueven en memoria: cambian sus sig.');
+            break;
+          }
+          case 'listaVacia': {
+            const r = lista.length === 0 ? 1 : 0;
+            registrar(`listaVacia(&lista) → ${r}`);
+            await vista.consultar(`listaVacia devuelve ${r}: ${r ? 'lista vale NULL' : 'lista apunta a un nodo'}.`, r === 1);
+            break;
+          }
+          case 'vaciarLista': {
+            const cant = lista.length;
+            lista.length = 0;
+            pintar();
+            registrar(`vaciarLista(&lista) → ${cant}`);
+            await vista.vaciar(cant ? `vaciarLista libera los ${cant} nodos, del primero al último, y deja lista en NULL.` : 'vaciarLista: no había nodos que liberar.');
+            break;
+          }
+        }
+      } finally {
+        animando = false;
+        botones.forEach((b) => { b.disabled = false; });
+      }
+    }
+
+    botones.forEach((b) => b.addEventListener('click', () => ejecutar(b.dataset.op!)));
+    pintar();
+  });
+</script>
+
+<style>
+  .viz-lista { padding: 0; overflow: hidden; margin: 1.2rem 0; }
+  .controles { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; padding: 0.9rem 1rem; border-bottom: 1px solid var(--borde); background: var(--superficie-2); }
+  .grupo { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+  .valor { width: 5rem; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); }
+  .controles .boton { font-family: var(--mono); font-size: 0.78rem; padding: 0.33rem 0.55rem; }
+  .controles .boton[disabled] { opacity: 0.5; }
+  .conceptual, .memoria { padding: 1rem; border-bottom: 1px solid var(--borde); }
+  .conceptual h3, .memoria h3 { margin: 0 0 0.6rem; }
+  .vista-conceptual :global(.iso-figure) { margin: 0; }
+  .vista-conceptual :global(.iso-plate) { padding: 44px 16px 40px; box-shadow: 0 0 0 1px var(--borde); }
+  .vista-conceptual :global(.iso-svg) { max-width: 780px; }
+  .vista-conceptual :global(.fig-mensaje) { min-height: 2.6em; margin: 0.7rem 0 0; font-size: 0.9rem; color: var(--texto); }
+  .vista-conceptual :global(.fig-mensaje[data-tipo="mal"]) { color: var(--error); }
+  @media (max-width: 560px) { .vista-conceptual :global(.iso-plate-corner[data-corner="hint"]) { display: none; } .vista-conceptual :global(.iso-plate) { padding: 40px 6px 36px; } }
+  .heap { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 1.3rem 0 0.8rem; min-height: 4.5rem; }
+  .heap :global(.nodo) { position: relative; display: flex; border: 1.5px solid var(--texto); border-radius: var(--radio); font-family: var(--mono); font-size: 0.78rem; background: var(--superficie); }
+  .heap :global(.nodo.primero) { border-color: var(--senal); }
+  .heap :global(.nodo.nuevo) { outline: 2px solid var(--senal); outline-offset: 2px; }
+  .heap :global(.dir) { position: absolute; top: -1.15rem; left: 0; font-size: 0.66rem; color: var(--texto-suave); }
+  .heap :global(.pos) { position: absolute; top: -1.15rem; right: 0; font-size: 0.66rem; color: var(--senal); font-weight: 700; }
+  .heap :global(.campo) { display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0.6rem; min-width: 3.2rem; font-weight: 700; }
+  .heap :global(.campo.sig) { border-left: 1.5px solid var(--texto); background: var(--tinte-2); font-weight: 500; }
+  .heap :global(.t) { font-size: 0.6rem; color: var(--texto-suave); font-weight: 400; }
+  .heap :global(.vacio) { margin: 0; }
+  .estado { margin: 0; font-family: var(--mono); color: var(--texto-suave); overflow-x: auto; white-space: nowrap; }
+  .registro { padding: 0.7rem 1rem; font-family: var(--mono); overflow-x: auto; white-space: nowrap; }
+</style>

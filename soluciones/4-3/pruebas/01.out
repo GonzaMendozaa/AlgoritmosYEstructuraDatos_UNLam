@@ -1,0 +1,31 @@
+===== a) al final, acumulando =====
+Codigo  Descripcion     Compra     Vence      Cant.  P.Compra   P.Venta
+MAR0003 Martillo 1kg    02/06/2026 02/06/2030    25   8900.00  12500.00
+TOR0001 Tornillo largo  09/05/2026 01/03/2030   150     16.00     22.00
+CLA0005 Clavo 1 pulg    10/03/2026 10/01/2029   750      1.90      3.00
+TOR0001 Tornillo corto  05/03/2026 05/03/2030    60     12.00     18.00
+LLA0009 Llave 9 mm      03/03/2026 01/03/2030    40    900.00   1350.00
+Claves repetidas con distinta descripcion (a errores2):
+TOR0001 Tornillo largo  09/05/2026 01/03/2030   150     16.00     22.00
+TOR0001 Tornillo corto  05/03/2026 05/03/2030    60     12.00     18.00
+Se graba "depurado" (ordenado por clave):
+Codigo  Descripcion     Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0005 Clavo 1 pulg    10/03/2026 10/01/2029   750      1.90      3.00
+LLA0009 Llave 9 mm      03/03/2026 01/03/2030    40    900.00   1350.00
+MAR0003 Martillo 1kg    02/06/2026 02/06/2030    25   8900.00  12500.00
+
+===== b) en orden por clave y descripcion, acumulando =====
+Codigo  Descripcion     Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0005 Clavo 1 pulg    10/03/2026 10/01/2029   750      1.90      3.00
+LLA0009 Llave 9 mm      03/03/2026 01/03/2030    40    900.00   1350.00
+MAR0003 Martillo 1kg    02/06/2026 02/06/2030    25   8900.00  12500.00
+TOR0001 Tornillo corto  05/03/2026 05/03/2030    60     12.00     18.00
+TOR0001 Tornillo largo  09/05/2026 01/03/2030   150     16.00     22.00
+Claves repetidas con distinta descripcion (a errores2):
+TOR0001 Tornillo corto  05/03/2026 05/03/2030    60     12.00     18.00
+TOR0001 Tornillo largo  09/05/2026 01/03/2030   150     16.00     22.00
+Se graba "depurado2":
+Codigo  Descripcion     Compra     Vence      Cant.  P.Compra   P.Venta
+CLA0005 Clavo 1 pulg    10/03/2026 10/01/2029   750      1.90      3.00
+LLA0009 Llave 9 mm      03/03/2026 01/03/2030    40    900.00   1350.00
+MAR0003 Martillo 1kg    02/06/2026 02/06/2030    25   8900.00  12500.00

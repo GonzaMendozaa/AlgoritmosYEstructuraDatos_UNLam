@@ -1,0 +1,5 @@
+lista: 
+reduce sumar: lista vacia, no hay resultado
+reduce multiplicar: lista vacia, no hay resultado
+reduce mayor: lista vacia, no hay resultado
+reduce restar (((a - b) - c) - ...): lista vacia, no hay resultado

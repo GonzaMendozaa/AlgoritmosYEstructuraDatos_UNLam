@@ -1,0 +1,5 @@
+lista: 7 
+reduce sumar: 7
+reduce multiplicar: 7
+reduce mayor: 7
+reduce restar (((a - b) - c) - ...): 7

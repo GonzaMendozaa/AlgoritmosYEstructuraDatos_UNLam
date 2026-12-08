@@ -4,6 +4,309 @@ titulo: Lista como TDA
 corto: Listas
 semanas: "6 a 9"
 resumen: Lista simple, inserción y eliminación, ordenamiento, listas circulares, doblemente enlazadas, map, filter y reduce.
-borrador: true
-secciones: []
+secciones:
+  - { id: lista, titulo: Qué es una lista }
+  - { id: tipo, titulo: El nodo y el tipo tLista }
+  - { id: primitivas, titulo: Las primitivas }
+  - { id: visualizador, titulo: Verla funcionar }
+  - { id: puntero-a-puntero, titulo: "La clave: avanzar con p = &(*p)->sig" }
+  - { id: en-orden, titulo: Insertar en orden y acumular }
+  - { id: ordenar, titulo: Ordenar la lista }
+  - { id: circular, titulo: Lista circular }
+  - { id: doble, titulo: Lista doblemente enlazada }
+  - { id: map-filter-reduce, titulo: "Map, filter y reduce" }
+  - { id: errores, titulo: Errores comunes }
+  - { id: autoevaluacion, titulo: Autoevaluación }
 ---
+import VisualizadorLista from '../../components/VisualizadorLista.astro';
+import Comparacion from '../../components/Comparacion.astro';
+import Pregunta from '../../components/Pregunta.astro';
+
+<p class="bajada suave">Objetivo de la unidad (guía 2026): comprender el concepto, funcionamiento y usos de un TDA Lista y sus variantes (simple, circular y doblemente enlazada).</p>
+
+<h2 id="lista">Qué es una lista</h2>
+
+En la pila solo se toca el tope y en la cola solo los extremos. La **lista** es más libre: se puede poner y sacar al comienzo, al final o en el medio, se puede recorrer y se puede mantener ordenada por una clave. Por eso es la estructura con la que se resuelven la mayoría de los problemas de la unidad: acumular por clave, quedarse con los primeros de cada grupo, eliminar repetidos, guardar una matriz poco densa.
+
+Lo que no cambia es la forma de trabajar: la lista es un TDA, se usa **a través de sus primitivas** y el dato viaja como `void *` con su tamaño en bytes.
+
+<h2 id="tipo">El nodo y el tipo tLista</h2>
+
+Como dice el apunte de la cátedra, para generar una lista dinámica hay que declarar el tipo de dato para el nodo y para la lista. La lista no es más que **un puntero al primer nodo**.
+
+```c
+typedef struct sNodo
+{
+    void           *info;
+    unsigned        tamInfo;
+    struct sNodo   *sig;
+} tNodo;
+typedef tNodo *tLista;
+```
+
+Recién declarada, una variable `tLista lista;` tiene un valor indeterminado. Por eso `crearLista` es imprescindible: le asigna `NULL`, igual que `crearPila`.
+
+<h2 id="primitivas">Las primitivas</h2>
+
+Todas reciben la lista por puntero (`tLista *p`), aunque no la modifiquen: así se mantiene la compatibilidad con una implementación estática.
+
+| Primitiva | Qué hace | Devuelve |
+|---|---|---|
+| `void crearLista(tLista *p)` | Deja la lista vacía (`*p = NULL`). | — |
+| `int listaVacia(const tLista *p)` | Indica si no hay nodos. | verdadero o falso |
+| `int listaLlena(const tLista *p, unsigned cantBytes)` | Pide memoria para un nodo y su información, la libera e informa si no hubo. | verdadero o falso |
+| `int vaciarLista(tLista *p)` | Libera todos los nodos. | cantidad de nodos liberados |
+| `int ponerAlComienzo(tLista *p, const void *d, unsigned cantBytes)` | Engancha un nodo nuevo antes del primero. | 0 si no hay memoria |
+| `int sacarPrimeroLista(tLista *p, void *d, unsigned cantBytes)` | Copia y elimina el primero. | 0 si está vacía |
+| `int verPrimeroLista(const tLista *p, void *d, unsigned cantBytes)` | Copia el primero sin eliminarlo. | 0 si está vacía |
+| `int ponerAlFinal(tLista *p, const void *d, unsigned cantBytes)` | Avanza hasta el `NULL` final y engancha ahí. | 0 si no hay memoria |
+| `int sacarUltimoLista(tLista *p, void *d, unsigned cantBytes)` | Avanza hasta el último, lo copia y lo elimina. | 0 si está vacía |
+| `int verUltimoLista(const tLista *p, void *d, unsigned cantBytes)` | Copia el último sin eliminarlo. | 0 si está vacía |
+| `int insertarEnOrden(tLista *p, const void *d, unsigned cantBytes, tCmp cmp, tAcumular acumular)` | Inserta respetando el orden; si la clave ya está, acumula. | `TODO_BIEN`, `CLA_DUP` o `SIN_MEM` |
+| `void ordenarLista(tLista *p, tCmp cmp)` | Ordena moviendo nodos. | — |
+
+`sacarPrimeroLista` y `verPrimeroLista` son las mismas que en la pila dinámica. Las nuevas son las que trabajan al final, en orden y recorriendo.
+
+<h2 id="visualizador">Verla funcionar</h2>
+
+Arriba, la lista como un tren de vagones: cada vagón es un nodo con su información y su enganche `sig`; el último no tiene enganche porque su `sig` es `NULL`. Abajo, la memoria dinámica: los nodos quedan en cualquier dirección y solo los une el campo `sig`.
+
+<VisualizadorLista />
+
+<h2 id="puntero-a-puntero">La clave: avanzar con p = &(*p)->sig</h2>
+
+Es la idea que el apunte explica con más detalle al resolver `ponerAlFinal`. Se recibe en `p` un puntero a la variable lista. "Mirando" lo apuntado por `p` (`*p`) se ve la variable lista, y con eso se sabe si hay nodo o no. Mientras hay nodo, `p` toma la dirección del miembro `sig` de ese nodo, **que es del mismo tipo de dato que la variable lista**.
+
+```c
+int ponerAlFinal(tLista *p, const void *d, unsigned cantBytes)
+{
+    tNodo   *nue;
+
+    while(*p)
+    {
+        p = &(*p)->sig;
+    }
+    if((nue = crearNodo(d, cantBytes)) == NULL)
+    {
+        return 0;
+    }
+    *p = nue;
+    return 1;
+}
+```
+
+Cuando sale del ciclo, `*p` es el `NULL` donde hay que enganchar: puede ser la propia variable `lista` (si estaba vacía) o el `sig` del último nodo. El mismo código sirve para los dos casos, sin un `if` especial para la lista vacía. Lo mismo pasa al poner en el medio: al `sig` del nuevo se le copia `*p` y a `*p` la dirección del nuevo.
+
+`crearNodo` es una función `static` de `lista.c`: pide memoria para el nodo y para la información, copia el dato y libera lo que haya obtenido si algo falla.
+
+```c
+static tNodo *crearNodo(const void *d, unsigned cantBytes)
+{
+    tNodo   *nue;
+
+    if((nue = (tNodo *)malloc(sizeof(tNodo))) == NULL ||
+       (nue->info = malloc(cantBytes)) == NULL)
+    {
+        free(nue);
+        return NULL;
+    }
+    memcpy(nue->info, d, cantBytes);
+    nue->tamInfo = cantBytes;
+    nue->sig = NULL;
+    return nue;
+}
+```
+
+Para sacar el último, el ciclo avanza hasta el nodo que **no tiene siguiente**; se recupera la información sin desbordar el destino, se libera la memoria del elemento y la del nodo, y a `*p` se le asigna `NULL`. Si había un solo nodo, la variable lista queda en `NULL`.
+
+<h2 id="en-orden">Insertar en orden y acumular</h2>
+
+`insertarEnOrden` avanza mientras el nodo sea menor que el dato. Si se detiene en un nodo con la **misma clave**, no inserta: llama a `acumular` (si se la pasaron) y devuelve `CLA_DUP`. Si no, engancha un nodo nuevo en ese lugar.
+
+```c
+#define SIN_MEM     0
+#define TODO_BIEN   1
+#define CLA_DUP     2
+
+int insertarEnOrden(tLista *p, const void *d, unsigned cantBytes, tCmp cmp, tAcumular acumular)
+{
+    tNodo   *nue;
+    int      rc = 1;
+
+    while(*p && (rc = cmp((*p)->info, d)) < 0)
+    {
+        p = &(*p)->sig;
+    }
+    if(*p && rc == 0)
+    {
+        if(acumular && !acumular(&(*p)->info, &(*p)->tamInfo, d, cantBytes))
+        {
+            return SIN_MEM;
+        }
+        return CLA_DUP;
+    }
+    if((nue = crearNodo(d, cantBytes)) == NULL)
+    {
+        return SIN_MEM;
+    }
+    nue->sig = *p;
+    *p = nue;
+    return TODO_BIEN;
+}
+```
+
+Con esto se resuelven dos problemas típicos de un solo golpe:
+
+- **Sin duplicados:** se pasa `NULL` como `acumular` y la clave repetida simplemente no entra.
+- **Acumular por clave:** `acumular` recibe la información del nodo y el dato nuevo, y suma lo que corresponda (cantidades, importes). Recibe `void **` y `unsigned *` por si necesita agrandar la información con `realloc`.
+
+```c
+int acumularCantidad(void **info, unsigned *tamInfo, const void *d, unsigned tamDato)
+{
+    tItem       *enLista = (tItem *)*info;
+    const tItem *nuevo = (const tItem *)d;
+
+    enLista->cantidad += nuevo->cantidad;
+    return 1;
+}
+```
+
+En los ejercicios 4.6 y 4.7 se agrega un paso más: después de insertar, se recorre **solo el grupo** del dato (el distrito o la zona) y se eliminan los nodos que quedaron detrás del tercer o quinto puesto, salvo los que empatan con él. Así la lista nunca guarda más de lo que se va a informar.
+
+<h2 id="ordenar">Ordenar la lista</h2>
+
+Una lista se ordena **moviendo nodos**, no copiando la información de un nodo a otro: la información puede tener tamaños distintos y moverla cuesta más. La versión de la solución es un ordenamiento por selección: busca el menor de lo que falta, lo desengancha y lo engancha al frente de la parte sin ordenar.
+
+```c
+void ordenarLista(tLista *p, tCmp cmp)
+{
+    tLista  *menor;
+    tLista  *q;
+    tNodo   *aux;
+
+    while(*p)
+    {
+        menor = p;
+        q = &(*p)->sig;
+        while(*q)
+        {
+            if(cmp((*q)->info, (*menor)->info) < 0)
+            {
+                menor = q;
+            }
+            q = &(*q)->sig;
+        }
+        if(menor != p)
+        {
+            aux = *menor;
+            *menor = aux->sig;
+            aux->sig = *p;
+            *p = aux;
+        }
+        p = &(*p)->sig;
+    }
+}
+```
+
+Como solo cambia el lugar del menor cuando es **estrictamente** menor, los iguales conservan su orden original (es estable). Fijate que `menor` y `q` son `tLista *`: apuntan al enganche que lleva al nodo, que es justo lo que hay que modificar para desengancharlo.
+
+<h2 id="circular">Lista circular</h2>
+
+En la lista circular el último nodo no tiene `NULL` en `sig`: apunta al primero. Alcanza con **un solo puntero al último**, porque el primero es siempre `ultimo->sig`. Con un único nodo, su `sig` apunta a sí mismo.
+
+Esto da pila y cola con el mismo código (ejercicio 4.8): poner es enganchar el nuevo después del último. En la **cola** el puntero avanza al nuevo (queda último); en la **pila** no avanza, y el nuevo queda primero, que es el tope. Sacar, en los dos casos, es quitar `ultimo->sig`.
+
+```c
+nue->sig = (*p)->sig;   /* el nuevo apunta al que era primero */
+(*p)->sig = nue;        /* y el último al nuevo: el nuevo queda primero */
+if(esNuevoUltimo)
+{
+    *p = nue;           /* en la cola, además, pasa a ser el último */
+}
+```
+
+<h2 id="doble">Lista doblemente enlazada</h2>
+
+Según el apunte de la cátedra, la lista doblemente enlazada se diferencia de la simple en dos cosas: **se puede recorrer en ambos sentidos**, y **el puntero a la lista apunta al último nodo insertado** (o tratado), no necesariamente al primero.
+
+```c
+typedef struct sNodo
+{
+    void           *info;
+    unsigned        tamInfo;
+    struct sNodo   *sig,
+                   *ant;
+} tNodo;
+```
+
+Un nodo con `ant == NULL` es el primero y uno con `sig == NULL` es el último. Como el puntero puede estar en cualquier nodo:
+
+- Para mostrar de izquierda a derecha, primero se retrocede por `ant` hasta el primero.
+- Para insertar en orden, se compara con el nodo actual y se avanza por `sig` o se retrocede por `ant`, según haga falta. En una carga ordenada, el dato siguiente suele estar cerca del último insertado, y por eso conviene dejar el puntero ahí.
+- Para eliminar, se reenganchan los dos vecinos (`ant->sig` y `sig->ant`, si existen) y el puntero de la lista queda en un nodo que sigue vivo.
+
+El código completo de la cátedra (`listaDoble.h` y `listaDoble.c`) está en la solución del ejercicio 4.8b.
+
+<h2 id="map-filter-reduce">Map, filter y reduce</h2>
+
+Son tres funciones que reciben una lista y un **puntero a función**, y no modifican la lista original:
+
+| Función | Qué hace | Resultado |
+|---|---|---|
+| `map` | Aplica la función a cada elemento. | Una lista nueva, del mismo largo, con los transformados. |
+| `filter` | Pregunta a la función si cada elemento cumple. | Una lista nueva solo con los que cumplen. |
+| `reduce` | Combina los elementos de a pares, de izquierda a derecha. | Una lista nueva con un único valor. |
+
+Las tres recorren la lista con un `const tLista *` y van armando el resultado con `ponerAlFinal`, así se conserva el orden. En `reduce`, con `[1, 2, 3, 4]` y la suma, el cálculo es `((1 + 2) + 3) + 4`: el orden importa cuando la operación no es conmutativa, como la resta.
+
+<h2 id="errores">Errores comunes</h2>
+
+<Comparacion
+  titulo="Avanzar con el puntero equivocado en ponerAlFinal"
+  mal={`while(*p)\n{\n    *p = (*p)->sig;\n}`}
+  bien={`while(*p)\n{\n    p = &(*p)->sig;\n}`}>
+  `*p = (*p)->sig` **modifica la lista**: la variable `lista` termina en `NULL` y se pierden todos los nodos. Lo que avanza es `p`, el puntero al enganche.
+</Comparacion>
+
+<Comparacion
+  titulo="Liberar el nodo antes de reenganchar"
+  mal={`free((*p)->info);\nfree(*p);\n*p = (*p)->sig;`}
+  bien={`aux = *p;\n*p = aux->sig;\nfree(aux->info);\nfree(aux);`}>
+  Después de `free(*p)` ya no se puede leer `(*p)->sig`. Primero se guarda el nodo en `aux` y se reengancha, después se libera.
+</Comparacion>
+
+<Comparacion
+  titulo="Liberar solo el nodo"
+  mal={`free(aux);`}
+  bien={`free(aux->info);\nfree(aux);`}>
+  Cada nodo tiene **dos** bloques de memoria dinámica: el nodo y su información. Si se libera solo el nodo, la información queda perdida en el heap.
+</Comparacion>
+
+<Comparacion
+  titulo="Ordenar copiando la información"
+  mal={`memcpy(menor->info, act->info, act->tamInfo);`}
+  bien={`aux = *menor;\n*menor = aux->sig;\naux->sig = *p;\n*p = aux;`}>
+  Los nodos pueden tener información de distinto tamaño: copiar desborda o pierde datos. Se mueven los nodos cambiando los `sig`.
+</Comparacion>
+
+<h2 id="autoevaluacion">Autoevaluación</h2>
+
+<Pregunta pregunta="¿Qué tiene que valer una variable tLista recién creada con crearLista?" opciones={['Cualquier valor', 'NULL', 'La dirección de un nodo vacío']} correcta={1}>
+`crearLista` le asigna `NULL`: la lista no tiene ningún nodo.
+</Pregunta>
+
+<Pregunta pregunta="En ponerAlFinal, cuando termina el while(*p), ¿qué es *p?" opciones={['El último nodo', 'El NULL donde hay que enganchar el nuevo (la lista o el sig del último)', 'El primer nodo']} correcta={1}>
+`p` apunta al enganche vacío: la variable lista si estaba vacía, o el campo `sig` del último nodo.
+</Pregunta>
+
+<Pregunta pregunta="insertarEnOrden encuentra un nodo con la misma clave y acumular es NULL. ¿Qué pasa?" opciones={['Inserta igual un nodo repetido', 'No inserta y devuelve CLA_DUP', 'Devuelve SIN_MEM']} correcta={1}>
+La clave duplicada no entra. Si hubiera función `acumular`, se la llamaría antes de devolver `CLA_DUP`.
+</Pregunta>
+
+<Pregunta pregunta="En una cola sobre lista circular con puntero al último, ¿qué cambia respecto de la pila?" opciones={['Nada, son iguales', 'Al poner, en la cola el puntero avanza al nuevo; en la pila no', 'La pila necesita dos punteros']} correcta={1}>
+Las dos enganchan el nuevo después del último. Solo la cola lo convierte en el nuevo último.
+</Pregunta>
+
+<Pregunta pregunta="En la lista doblemente enlazada de la cátedra, ¿a qué nodo apunta la lista?" opciones={['Siempre al primero', 'Siempre al último', 'Al último insertado o tratado']} correcta={2}>
+Por eso para recorrer de izquierda a derecha primero hay que retroceder por `ant` hasta el primero.
+</Pregunta>

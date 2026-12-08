@@ -1,0 +1,12 @@
+original:      1 2 3 4 5 6 7 
+map duplicar:  2 4 6 8 10 12 14 
+map cuadrado:  1 4 9 16 25 36 49 
+map etiquetar (int -> tEtiqueta):
+  1 es impar
+  2 es par
+  3 es impar
+  4 es par
+  5 es impar
+  6 es par
+  7 es impar
+original sin cambios: 1 2 3 4 5 6 7 

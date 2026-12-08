@@ -1,0 +1,22 @@
+agrupaciones linea 4: falta el numero o es invalido ("Sin Numero")
+agrupaciones linea 5: el numero 4 esta repetido
+agrupaciones linea 6: el nombre "Celeste y Blanca" esta repetido
+agrupaciones linea 7: la agrupacion 300 no tiene nombre
+voto 26: la agrupacion 300 no existe
+voto 27: distrito 25 fuera de rango
+voto 28: region 0 fuera de rango
+
+Distrito 1
+  Celeste y Blanca             4 votos (en el pais: 4)
+  Verde                        3 votos (en el pais: 7)
+  Roja                         2 votos (en el pais: 5)
+  Union por Todos y Para To    2 votos (en el pais: 5)
+
+Distrito 2
+  Azul                         3 votos (en el pais: 4)
+  Roja                         3 votos (en el pais: 5)
+  Verde                        3 votos (en el pais: 7)
+
+Distrito 3
+  Union por Todos y Para To    2 votos (en el pais: 5)
+  Verde                        1 votos (en el pais: 7)
