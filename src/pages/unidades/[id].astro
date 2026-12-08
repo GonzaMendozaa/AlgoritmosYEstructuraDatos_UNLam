@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { url } from '../../lib/url';
+import NavModulos from '../../components/NavModulos.astro';
 
 export async function getStaticPaths() {
   const unidades = await getCollection('unidades');
@@ -16,6 +17,7 @@ const anterior = todas[i - 1];
 const siguiente = todas[i + 1];
 ---
 <Base titulo={unidad.data.titulo} seccion="unidades">
+  <NavModulos unidad={unidad.data.numero} actual="teoria" />
   <div class="disposicion" data-unidad={unidad.id}>
     <aside class="indice">
       <div class="caja">

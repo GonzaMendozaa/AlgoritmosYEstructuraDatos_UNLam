@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import { Code } from 'astro:components';
 import Base from '../../layouts/Base.astro';
 import { url } from '../../lib/url';
+import NavModulos from '../../components/NavModulos.astro';
 import { DIFICULTADES } from '../../data/dificultad';
 import { archivosDeSolucion, pruebasDeSolucion, bibliotecasDe } from '../../lib/soluciones';
 
@@ -37,18 +38,23 @@ const datosProyecto = {
 };
 ---
 <Base titulo={`${d.numero} ${d.titulo}`} seccion="ejercicios">
-  <p class="miga"><a href={url('/ejercicios/')}>Ejercicios</a> / <a href={url(`/ejercicios/?unidad=${d.unidad}`)}>{unidad?.data.corto}</a> / {d.numero}</p>
-  <div class="disposicion" data-id={ejercicio.id}>
-    <div class="columna-enunciado">
-      <span class="etiqueta">{d.numero}</span>
+  <NavModulos unidad={d.unidad} actual={ejercicio.id} />
+  <article class="ejercicio" data-id={ejercicio.id}>
+    <header class="cabecera">
+      <p class="miga"><a href={url('/ejercicios/')}>Ejercicios</a> / <a href={url(`/ejercicios/?unidad=${d.unidad}`)}>{unidad?.data.corto}</a> / {d.numero}</p>
+      <span class="etiqueta">Ejercicio {d.numero}</span>
       <span class="etiqueta">{DIFICULTADES[d.dificultad].puntos} {DIFICULTADES[d.dificultad].etiqueta}</span>
-      {unidad && <a class="etiqueta" href={url(`/unidades/${unidad.id}/`)}>Teoría: {unidad.data.corto}</a>}
+      {unidad && <a class="etiqueta" href={url(`/unidades/${unidad.id}/`)}>Repasar la teoría de {unidad.data.corto}</a>}
       <h1>{d.titulo}</h1>
-      <div class="caja enunciado">
-        <Content />
-        <p class="chico suave" style="margin:0">Texto textual de la guía de ejercicios 2026.</p>
-      </div>
+    </header>
 
+    <section class="enunciado" aria-label="Enunciado">
+      <p class="rotulo-enunciado">Enunciado</p>
+      <div class="texto-enunciado"><Content /></div>
+      <p class="chico suave fuente">Texto textual de la guía de ejercicios 2026.</p>
+    </section>
+
+    <div class="apoyo">
       {d.pistas.length > 0 && (
         <section>
           <h2>Pistas</h2>
@@ -87,9 +93,18 @@ const datosProyecto = {
       )}
     </div>
 
-    <div class="columna-solucion">
+    <section class="intento caja">
+      <div>
+        <h2>¿Lo intentás?</h2>
+        <p class="suave chico">Abrí el compilador con las bibliotecas del TDA ya hechas y un main.c vacío, o descargá el proyecto para Code::Blocks.</p>
+      </div>
+      <button class="boton primario" data-abrir="plantilla">▶ Resolverlo en el compilador</button>
+    </section>
+
+    <section class="bloque-solucion">
+      <h2>Solución</h2>
       {archivos.length > 0 ? (
-        <section class="caja solucion" aria-label="Solución">
+        <div class="caja solucion" aria-label="Solución">
           <div class="pestanias" role="tablist">
             {archivos.map((a, i) => (
               <button role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-pestania={i} title={a.origen === 'ejercicio' ? 'Archivo del ejercicio' : `Biblioteca común: ${a.origen}`}>
@@ -110,13 +125,12 @@ const datosProyecto = {
             </div>
           </div>
           <div class="acciones">
-            <button class="boton primario" data-abrir="plantilla">▶ Resolverlo en el compilador</button>
             <button class="boton" data-abrir="solucion">Abrir la solución en el compilador</button>
             <button class="boton" id="copiar">⧉ Copiar archivo</button>
             <button class="boton" id="descargar">⬇ Proyecto .zip para Code::Blocks</button>
           </div>
           {bibliotecas.length > 0 && <p class="chico suave nota-bibliotecas">Usa las bibliotecas comunes: {bibliotecas.join(', ')}. Vienen incluidas en el .zip: entregar sin las bibliotecas del TDA es un error marcado por la cátedra.</p>}
-        </section>
+        </div>
       ) : (
         <p class="pendiente">La solución de este ejercicio se carga en la próxima etapa.</p>
       )}
@@ -127,15 +141,15 @@ const datosProyecto = {
           <p>{d.explicacion}</p>
         </section>
       )}
+    </section>
 
-      <div class="pie-ejercicio">
-        <label class="boton"><input type="checkbox" id="resuelto" /> Lo resolví</label>
-        <span class="separador"></span>
-        {anterior && <a class="boton" href={url(`/ejercicios/${anterior.id}/`)}>← {anterior.data.numero}</a>}
-        {siguiente && <a class="boton" href={url(`/ejercicios/${siguiente.id}/`)}>{siguiente.data.numero} →</a>}
-      </div>
+    <div class="pie-ejercicio">
+      <label class="boton"><input type="checkbox" id="resuelto" /> Lo resolví</label>
+      <span class="separador"></span>
+      {anterior && <a class="boton" href={url(`/ejercicios/${anterior.id}/`)}>← {anterior.data.numero} {anterior.data.titulo}</a>}
+      {siguiente && <a class="boton" href={url(`/ejercicios/${siguiente.id}/`)}>{siguiente.data.numero} {siguiente.data.titulo} →</a>}
     </div>
-  </div>
+  </article>
   <script type="application/json" id="datos-proyecto" set:html={JSON.stringify(datosProyecto)} />
 </Base>
 
@@ -144,7 +158,7 @@ const datosProyecto = {
   import { estaResuelto, marcarResuelto } from '../../lib/progreso';
   import { url } from '../../lib/url';
 
-  const raiz = document.querySelector<HTMLElement>('.disposicion')!;
+  const raiz = document.querySelector<HTMLElement>('article.ejercicio')!;
   const id = raiz.dataset.id!;
   const datos = JSON.parse(document.getElementById('datos-proyecto')!.textContent!);
   const claveVista = `aeyd3640:solucion-vista:${id}`;
@@ -226,31 +240,41 @@ const datosProyecto = {
 </script>
 
 <style>
-  .disposicion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 2rem; align-items: start; }
-  @media (max-width: 980px) { .disposicion { grid-template-columns: minmax(0, 1fr); } }
-  h1 { margin-top: 0.8rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
-  .enunciado { line-height: 1.65; }
+  .ejercicio { max-width: 920px; margin: 0 auto; }
+  .cabecera h1 { margin: 0.9rem 0 1.2rem; font-size: clamp(2rem, 4vw, 2.8rem); }
+  .enunciado { background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--acento); border-radius: var(--radio); padding: 1.6rem 1.8rem; }
+  .rotulo-enunciado { margin: 0 0 0.6rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); font-weight: 700; }
+  .texto-enunciado { font-size: 1.15rem; line-height: 1.7; }
+  .texto-enunciado :global(p:last-child) { margin-bottom: 0.6rem; }
+  .fuente { margin: 0; }
+  .apoyo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 2rem; align-items: start; }
+  .apoyo h2 { margin-top: 1.8rem; }
   .pistas { display: grid; gap: 0.5rem; }
   .pista summary { cursor: pointer; font-weight: 600; }
   .pista[data-bloqueada] { opacity: 0.5; }
   .pista[data-bloqueada] summary { cursor: not-allowed; }
   .pista p { margin: 0.6rem 0 0; }
   .lote { font-size: 0.8rem; max-height: 320px; }
+  .intento { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2.2rem; }
+  .intento h2 { margin: 0 0 0.2rem; font-size: 1.15rem; }
+  .intento p { margin: 0; }
+  .bloque-solucion h2 { margin-top: 2.5rem; }
 
   .solucion { padding: 0; overflow: hidden; }
   .pestanias { display: flex; overflow-x: auto; border-bottom: 1px solid var(--borde); background: var(--superficie-2); }
   .pestanias button { font: inherit; font-family: var(--mono); font-size: 0.8rem; padding: 0.6rem 0.9rem; border: 0; border-right: 1px solid var(--borde); background: transparent; cursor: pointer; white-space: nowrap; color: var(--texto-suave); }
   .pestanias button[aria-selected='true'] { background: var(--superficie); color: var(--texto); font-weight: 700; }
   .origen { display: block; font-size: 0.65rem; font-weight: 400; color: var(--texto-suave); }
-  .codigos { position: relative; min-height: 360px; }
-  .codigos :global(pre) { margin: 0; border-radius: 0; max-height: 560px; font-size: 0.8rem; }
-  .velo { position: absolute; inset: 0; background: rgba(244, 244, 242, 0.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; padding: 1rem; }
+  .codigos { position: relative; min-height: 220px; }
+  .codigos :global(pre) { margin: 0; border-radius: 0; max-height: 620px; font-size: 0.82rem; }
+  .velo { position: absolute; inset: 0; background: rgba(244, 244, 242, 0.97); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; padding: 1rem; }
+  .solucion:not(.visible) .codigos { max-height: 240px; overflow: hidden; }
   .solucion.visible .velo { display: none; }
   .acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.8rem 1rem; border-top: 1px solid var(--borde); }
   .nota-bibliotecas { padding: 0 1rem 0.8rem; margin: 0; }
   .explicacion { margin-top: 1rem; display: none; }
   .explicacion.visible { display: block; }
-  .pie-ejercicio { display: flex; gap: 0.5rem; align-items: center; margin-top: 1rem; flex-wrap: wrap; }
+  .pie-ejercicio { display: flex; gap: 0.5rem; align-items: center; margin-top: 2rem; flex-wrap: wrap; }
   .pie-ejercicio .separador { flex: 1; }
   .pie-ejercicio label { cursor: pointer; }
 </style>

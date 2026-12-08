@@ -1,0 +1,53 @@
+---
+// Navegación entre módulos: todas las unidades a un clic, y dentro de la unidad,
+// la teoría y cada uno de sus ejercicios.
+import { getCollection } from 'astro:content';
+import { url } from '../lib/url';
+
+interface Props { unidad: number; actual: 'teoria' | string }   // string = id del ejercicio
+const { unidad, actual } = Astro.props;
+const unidades = (await getCollection('unidades')).sort((a, b) => a.data.numero - b.data.numero);
+const ejercicios = (await getCollection('ejercicios'))
+  .filter((e) => e.data.unidad === unidad)
+  .sort((a, b) => a.data.numero.localeCompare(b.data.numero, 'es', { numeric: true }));
+const u = unidades.find((x) => x.data.numero === unidad);
+---
+<nav class="nav-modulos" aria-label="Unidades y ejercicios">
+  <ol class="unidades">
+    {unidades.map((x) => (
+      <li>
+        <a href={url(`/unidades/${x.id}/`)} aria-current={x.data.numero === unidad ? 'true' : undefined}>
+          <span class="num">{x.data.numero === 0 ? 'R' : x.data.numero}</span>{x.data.corto}
+        </a>
+      </li>
+    ))}
+  </ol>
+  {u && (
+    <ol class="dentro">
+      <li><a href={url(`/unidades/${u.id}/`)} aria-current={actual === 'teoria' ? 'page' : undefined}>Teoría</a></li>
+      {ejercicios.length > 0 && <li class="sep" aria-hidden="true">Ejercicios</li>}
+      {ejercicios.map((e) => (
+        <li><a class="ej" href={url(`/ejercicios/${e.id}/`)} aria-current={actual === e.id ? 'page' : undefined} data-id={e.id} title={e.data.titulo}>{e.data.numero}</a></li>
+      ))}
+    </ol>
+  )}
+</nav>
+<script>
+  import { resueltos } from '../lib/progreso';
+  const hechos = new Set(resueltos());
+  document.querySelectorAll<HTMLAnchorElement>('.nav-modulos a.ej').forEach((a) => a.classList.toggle('resuelto', hechos.has(a.dataset.id!)));
+</script>
+<style>
+  .nav-modulos { margin: -0.5rem 0 1.8rem; display: grid; gap: 0.5rem; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: thin; }
+  a { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; text-decoration: none; font-size: 0.85rem;
+      padding: 0.3rem 0.7rem; border-radius: 99px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-suave);
+      transition: border-color 150ms ease, color 150ms ease; }
+  @media (hover: hover) and (pointer: fine) { a:hover { border-color: var(--borde-fuerte); color: var(--texto); } }
+  a[aria-current] { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+  .num { font-weight: 700; font-size: 0.75rem; }
+  .dentro a { font-family: var(--mono); font-size: 0.8rem; }
+  .dentro li:first-child a { font-family: var(--fuente); }
+  .dentro a.resuelto:not([aria-current])::after { content: '✓'; font-size: 0.7rem; }
+  .sep { align-self: center; font-size: 0.75rem; color: var(--texto-suave); padding: 0 0.2rem 0 0.6rem; }
+</style>
