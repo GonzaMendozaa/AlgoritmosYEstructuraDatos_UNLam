@@ -39,12 +39,6 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
         </li>
       ))}
     </ol>
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-      <filter id="tela" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.003 0.009" numOctaves="1" seed="7" />
-        <feDisplacementMap id="tela-desplazamiento" in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
     <p class="af-pista">deslizá para ver más <span aria-hidden="true">&gt;&gt;&gt;</span></p>
   </section>
 
@@ -164,7 +158,7 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
     const items = [...pista.querySelectorAll<HTMLElement>('.item')];
     const n = originales.length;
     const ondas = items.map((it) => it.querySelector<HTMLElement>('.ondea')!);
-    const desplazamiento = document.getElementById('tela-desplazamiento');
+    const enVista = items.map(() => true);
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const esPoster = () => document.documentElement.dataset.tema === 'poster';
     const vuelta = () => items[n].offsetLeft - items[0].offsetLeft;
@@ -211,17 +205,21 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
         ola += (Math.max(-30, Math.min(30, vel)) - ola) * 0.12;
         const s = (t - t0) / 1000;
         ondas.forEach((o, i) => {
+          if (!enVista[i]) return;
           const brisa = Math.sin(s * 1.3 + (i % n) * 0.9) * 1.2;
           const giro = -ola * 0.9 + brisa;
           o.style.transform = `perspective(700px) rotateY(${giro.toFixed(2)}deg) skewY(${(-ola * 0.12 + brisa * 0.15).toFixed(2)}deg)`;
         });
-        if (desplazamiento) desplazamiento.setAttribute('scale', (4 + Math.min(14, Math.abs(ola) * 0.7)).toFixed(1));
       }
       requestAnimationFrame(animar);
     }
     new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; }).observe(pista);
     // Las ilustraciones de los afiches fuera de pantalla (incluidas las copias del loop) quedan en pausa.
-    const enPantalla = new IntersectionObserver((es) => es.forEach((e) => (e.target as HTMLElement).style.setProperty('--ilu-juego', e.isIntersecting ? 'running' : 'paused')), { root: pista, rootMargin: '0px 200px' });
+    const enPantalla = new IntersectionObserver((es) => es.forEach((e) => {
+      const it = e.target as HTMLElement;
+      enVista[items.indexOf(it)] = e.isIntersecting;
+      it.classList.toggle('fuera', !e.isIntersecting);
+    }), { root: pista, rootMargin: '0px 100px' });
     items.forEach((it) => enPantalla.observe(it));
     requestAnimationFrame(animar);
     // Arranca centrado en la Pila (U2) de la vuelta del medio, la primera estructura de la materia.
@@ -269,7 +267,10 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
   .pista::-webkit-scrollbar { display: none; }
   .item { flex: none; width: 300px; scroll-snap-align: center; }
   .item a { display: flex; flex-direction: column; align-items: center; text-decoration: none; }
-  .ondea { width: 100%; transform-origin: 50% 0; will-change: transform; filter: url(#tela); }
+  /* Solo se anima la ilustración del afiche del centro (o el que está bajo el mouse): el resto queda quieto. */
+  .item { --ilu-juego: paused; }
+  .item.centro:not(:global(.fuera)), .item:hover { --ilu-juego: running; }
+  .ondea { width: 100%; transform-origin: 50% 0; will-change: transform; }
   .pose { transform: perspective(900px) rotate(var(--giro)) rotateY(calc(var(--giro) * 3)) scale(0.9);
     box-shadow: 0 2px 4px rgba(61, 52, 52, 0.08), 0 24px 40px -24px rgba(61, 52, 52, 0.45);
     transition: transform 520ms var(--ease-out), box-shadow 520ms var(--ease-out); }
@@ -289,7 +290,6 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
   @keyframes cae { from { opacity: 0; transform: translateY(70px) rotate(7deg); } }
   @media (prefers-reduced-motion: reduce) {
     .pose, .af-titulo, .af-sub { transition: none; }
-    .ondea { filter: none; }
     :global(html[data-tema='poster']) .item, .af-pista span { animation: none; }
   }
   @media (max-width: 600px) {

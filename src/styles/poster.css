@@ -68,9 +68,9 @@ html[data-tema='poster'] .iso {
 }
 
 /* Afiche: bloque de color plano con papel arrugado encima. Lo usan el inicio y las cabeceras. */
-html[data-tema='poster'] .afiche-papel { position: relative; isolation: isolate; }
+html[data-tema='poster'] .afiche-papel { position: relative; }
 html[data-tema='poster'] .afiche-papel::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: multiply; opacity: 0.45;
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0.45;
   background:
     linear-gradient(103deg, transparent 0 18%, rgba(0,0,0,0.07) 22%, transparent 27%),
     linear-gradient(77deg, transparent 0 52%, rgba(0,0,0,0.06) 55%, transparent 59%),
@@ -79,7 +79,7 @@ html[data-tema='poster'] .afiche-papel::after {
     radial-gradient(120% 90% at 20% 10%, rgba(255,255,255,0.0), rgba(0,0,0,0.08));
 }
 html[data-tema='poster'] .afiche-papel::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: screen; opacity: 0.4;
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0.4;
   background:
     linear-gradient(103deg, transparent 0 22%, rgba(255,255,255,0.18) 23.5%, transparent 26%),
     linear-gradient(77deg, transparent 0 55%, rgba(255,255,255,0.14) 56.5%, transparent 59%),
@@ -110,13 +110,3 @@ html[data-tema='poster']::view-transition-new(root) { animation: 650ms cubic-bez
 html:not([data-tema='poster']) .afiche { view-transition-name: none !important; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
-/* Cursor de lápiz (dibujo propio). */
-html[data-tema='poster'], html[data-tema='poster'] body {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg stroke='%231d1a1a' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 25 L5.5 18 L20 3.5 L24.5 8 L10 22.5 Z' fill='%23ffb703'/%3E%3Cpath d='M20 3.5 L22 1.5 L26.5 6 L24.5 8 Z' fill='%23ff6f9c'/%3E%3Cpath d='M3 25 L5.5 18 L10 22.5 Z' fill='%23f4e2c8'/%3E%3C/g%3E%3Cpath d='M3 25 L4.2 21.6 L6.4 23.8 Z' fill='%231d1a1a'/%3E%3C/svg%3E") 3 25, auto;
-}
-html[data-tema='poster'] a, html[data-tema='poster'] button, html[data-tema='poster'] label, html[data-tema='poster'] select,
-html[data-tema='poster'] summary, html[data-tema='poster'] [role='radio'] {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg stroke='%231d1a1a' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 25 L5.5 18 L20 3.5 L24.5 8 L10 22.5 Z' fill='%23ff3b1f'/%3E%3Cpath d='M20 3.5 L22 1.5 L26.5 6 L24.5 8 Z' fill='%23ff6f9c'/%3E%3Cpath d='M3 25 L5.5 18 L10 22.5 Z' fill='%23f4e2c8'/%3E%3C/g%3E%3Cpath d='M3 25 L4.2 21.6 L6.4 23.8 Z' fill='%231d1a1a'/%3E%3C/svg%3E") 3 25, pointer;
-}
-html[data-tema='poster'] input[type='text'], html[data-tema='poster'] input[type='number'], html[data-tema='poster'] textarea,
-html[data-tema='poster'] .cm-content { cursor: text; }
