@@ -21,14 +21,13 @@ for (const s of cronograma) {
     tramos.push({ desde: s.numero, hasta: s.numero, tema: u ? u.data.corto : s.corto ?? s.tema, unidad: s.unidad, evaluacion: !!s.evaluacion });
   }
 }
-const giros = [-2.2, 1.6, -1.1, 2.1, -1.7, 1.2, -2.4];
 const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden - b.data.orden);
 ---
 <Base titulo="Inicio" seccion="inicio">
   <section class="afiches solo-poster" aria-label="Unidades como afiches">
     <ol class="pista" tabindex="0">
       {unidades.map((u, i) => (
-        <li class="item" style={`--giro:${giros[i % giros.length]}deg;--i:${i}`}>
+        <li class="item" style={`--i:${i}`}>
           <a href={url(`/unidades/${u.id}/`)} aria-label={`${u.data.titulo}: ${porUnidad(u.data.numero).length} ejercicios`}>
             <div class="ondea"><div class="pose">
               <Afiche numero={u.data.numero} corto={u.data.corto} semanas={u.data.semanas} ejercicios={porUnidad(u.data.numero).length} id={u.id} />
@@ -186,6 +185,26 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
       const i = masCercano(rueda.objetivo()) + dir;
       rueda.ir(xDe(items[Math.max(0, Math.min(items.length - 1, i))]));
     };
+    pista.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest('a');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || reducido || !esPoster()) return;
+      e.preventDefault();
+      const elegido = a.closest('.item')!;
+      // Si el afiche elegido es una copia del loop, el nombre de la transición pasa a ella para que viaje igual.
+      if (elegido.classList.contains('copia')) {
+        const original = originales[items.indexOf(elegido as HTMLElement) % n].querySelector<HTMLElement>('.afiche')!;
+        const nombre = original.style.getPropertyValue('view-transition-name');
+        original.style.removeProperty('view-transition-name');
+        elegido.querySelector<HTMLElement>('.afiche')!.style.setProperty('view-transition-name', nombre);
+      }
+      elegido.classList.add('elegido');
+      pista.classList.add('saliendo');
+      window.setTimeout(() => { location.href = a.href; }, 400);
+    });
+    window.addEventListener('pageshow', () => {
+      pista.classList.remove('saliendo');
+      items.forEach((it) => it.classList.remove('elegido'));
+    });
     pista.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); ir(e.key === 'ArrowRight' ? 1 : -1); }
     });
@@ -206,9 +225,10 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
         const s = (t - t0) / 1000;
         ondas.forEach((o, i) => {
           if (!enVista[i]) return;
-          const brisa = Math.sin(s * 1.3 + (i % n) * 0.9) * 1.2;
-          const giro = -ola * 0.9 + brisa;
-          o.style.transform = `perspective(700px) rotateY(${giro.toFixed(2)}deg) skewY(${(-ola * 0.12 + brisa * 0.15).toFixed(2)}deg)`;
+          // Tela: casi quieta en reposo; al moverse se curva apenas hacia el lado contrario al movimiento.
+          const brisa = Math.sin(s * 1.1 + (i % n) * 0.9) * 0.35;
+          const giro = -ola * 0.35 + brisa;
+          o.style.transform = `perspective(1600px) rotateY(${giro.toFixed(2)}deg) skewY(${(-ola * 0.06).toFixed(2)}deg)`;
         });
       }
       requestAnimationFrame(animar);
@@ -259,25 +279,27 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
 
   .afiches { width: 100vw; margin: -2.5rem 0 1.5rem calc(50% - 50vw); min-height: calc(100svh - 64px); display: flex; flex-direction: column;
     justify-content: center; position: relative; }
-  .pista { list-style: none; margin: 0; padding: 2rem calc(50% - 150px) 1rem; display: flex; gap: clamp(1.5rem, 5vw, 4.5rem);
+  /* Afiches grandes y juntos, planos como en la vidriera de referencia; el ancho sale del alto disponible. */
+  .afiches { --ancho: clamp(240px, min(25vw, calc((100svh - 300px) * 0.7)), 420px); }
+  .pista { list-style: none; margin: 0; padding: 1.5rem calc(50% - var(--ancho) / 2) 1rem; display: flex; gap: clamp(1rem, 2.2vw, 2.4rem);
     overflow-x: auto; scrollbar-width: none; outline: none; }
   .pista:global(.arrastrando) a { pointer-events: none; }
   /* En pantallas táctiles el desplazamiento es nativo: ahí sí ayuda que se acomode solo. */
   @media (pointer: coarse) { .pista { scroll-snap-type: x proximity; } }
   .pista::-webkit-scrollbar { display: none; }
-  .item { flex: none; width: 300px; scroll-snap-align: center; }
+  .item { flex: none; width: var(--ancho); scroll-snap-align: center; }
   .item a { display: flex; flex-direction: column; align-items: center; text-decoration: none; }
   /* Solo se anima la ilustración del afiche del centro (o el que está bajo el mouse): el resto queda quieto. */
   .item { --ilu-juego: paused; }
   .item.centro:not(:global(.fuera)), .item:hover { --ilu-juego: running; }
   .ondea { width: 100%; transform-origin: 50% 0; will-change: transform; }
-  .pose { transform: perspective(900px) rotate(var(--giro)) rotateY(calc(var(--giro) * 3)) scale(0.9);
-    box-shadow: 0 2px 4px rgba(61, 52, 52, 0.08), 0 24px 40px -24px rgba(61, 52, 52, 0.45);
-    transition: transform 520ms var(--ease-out), box-shadow 520ms var(--ease-out); }
-  .centro .pose { transform: perspective(900px) rotate(0deg) scale(1.04); box-shadow: 0 2px 4px rgba(61, 52, 52, 0.1), 0 40px 60px -30px rgba(61, 52, 52, 0.55); }
-  @media (hover: hover) and (pointer: fine) { .item a:hover .pose { transform: perspective(900px) rotate(0deg) scale(1.07); } }
+  .pose { transform-origin: 50% 50%; box-shadow: 0 1px 2px rgba(61, 52, 52, 0.08), 0 18px 30px -22px rgba(61, 52, 52, 0.4);
+    transition: transform 420ms cubic-bezier(0.77, 0, 0.175, 1), opacity 300ms ease; }
+  /* Al elegir un afiche, los demás se aplastan como papel antes de pasar a la unidad. */
+  .pista:global(.saliendo) .item:not(:global(.elegido)) .pose { transform: scaleY(0.03); opacity: 0; }
+  .pista:global(.saliendo) .af-titulo, .pista:global(.saliendo) .af-sub { opacity: 0; }
   .af-titulo, .af-sub { opacity: 0; transform: translateY(6px); transition: opacity 300ms ease, transform 300ms var(--ease-out); text-align: center; }
-  .af-titulo { margin-top: 1.6rem; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; color: #8c8080; }
+  .af-titulo { margin-top: 1.2rem; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; color: #8c8080; }
   .af-sub { font-size: 0.9rem; color: #a89c99; }
   .centro .af-titulo, .centro .af-sub { opacity: 1; transform: none; }
   .af-pista { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: 1rem; margin: 0; font-size: 0.72rem; font-weight: 600;
@@ -287,14 +309,13 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
   /* Entrada: los afiches caen en su lugar uno detrás de otro. */
   :global(html[data-tema='poster']) .item { animation: cae 900ms var(--ease-out) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
   :global(html[data-tema='poster']) .item:global(.copia) { animation-delay: 80ms; }
-  @keyframes cae { from { opacity: 0; transform: translateY(70px) rotate(7deg); } }
+  @keyframes cae { from { opacity: 0; transform: translateY(60px); } }
   @media (prefers-reduced-motion: reduce) {
     .pose, .af-titulo, .af-sub { transition: none; }
     :global(html[data-tema='poster']) .item, .af-pista span { animation: none; }
   }
   @media (max-width: 600px) {
-    .item { width: 240px; }
-    .pista { padding-inline: calc(50% - 120px); }
+    .afiches { --ancho: 240px; }
     .afiches { min-height: auto; padding: 1rem 0 2.5rem; }
   }
 

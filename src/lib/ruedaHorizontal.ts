@@ -36,7 +36,7 @@ export function ruedaHorizontal(el: HTMLElement, opciones: Opciones = {}) {
   }
 
   function cuadro() {
-    actual += (objetivo - actual) * 0.11;
+    actual += (objetivo - actual) * 0.085;
     if (Math.abs(objetivo - actual) < 0.4) {
       actual = objetivo;
       animando = false;
@@ -76,7 +76,7 @@ export function ruedaHorizontal(el: HTMLElement, opciones: Opciones = {}) {
     const base = animando ? objetivo : el.scrollLeft;
     if (opciones.ciclo || (delta > 0 && base < max() - 1) || (delta < 0 && base > 1)) {
       e.preventDefault();
-      mover(base + delta * (e.deltaMode === 1 ? 32 : 1.15));
+      mover(base + delta * (e.deltaMode === 1 ? 28 : 0.95));
       programarIman();
     }
   }, { passive: false });
