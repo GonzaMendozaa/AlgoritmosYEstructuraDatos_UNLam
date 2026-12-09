@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { url } from '../../lib/url';
 import NavModulos from '../../components/NavModulos.astro';
 import { colorUnidad, estiloAfiche } from '../../lib/colores';
+import IlustracionUnidad from '../../components/IlustracionUnidad.astro';
 import Afiche from '../../components/Afiche.astro';
 
 export async function getStaticPaths() {
@@ -24,20 +25,24 @@ const color = colorUnidad(unidad.data.numero);
 <Base titulo={unidad.data.titulo} seccion="unidades">
   <section class="franja solo-poster" aria-label="Presentación de la unidad">
     <div class="carril">
-      <div class="panel p-afiche">
+     <div class="tren">
+      <div class="panel p-afiche" style={estiloAfiche(color)}>
         <Afiche numero={unidad.data.numero} corto={unidad.data.corto} semanas={unidad.data.semanas} ejercicios={ejercicios.length} id={unidad.id} />
       </div>
       <div class="panel p-texto afiche-papel" style={estiloAfiche(color)}>
         <div class="p-texto-cuerpo">
           <h2>{unidad.data.titulo}</h2>
           <p class="p-sub">{unidad.data.numero === 0 ? 'Repaso' : `Unidad ${unidad.data.numero}`} · semanas {unidad.data.semanas}</p>
-          <p class="p-resumen">{unidad.data.resumen}</p>
+          <p class="p-resumen">{unidad.data.resumen.split(' ').map((w, k) => <><span class="pal" style={`--k:${k}`}>{w}</span>{' '}</>)}</p>
           <svg class="p-raya" viewBox="0 0 260 12" aria-hidden="true"><path d="M2 6 H140 l6 -4 l6 8 l6 -4 H258" /></svg>
           <dl class="p-datos">
             <div><dt>Ejercicios</dt><dd>{ejercicios.length} de la guía, resueltos en C</dd></div>
             <div><dt>Secciones</dt><dd>{unidad.data.secciones.length} de teoría</dd></div>
           </dl>
         </div>
+      </div>
+      <div class="panel p-lamina" style={estiloAfiche(color)} aria-hidden="true">
+        <div class="p-lamina-dibujo"><IlustracionUnidad numero={unidad.data.numero} /></div>
       </div>
       <div class="panel p-indice">
         <p class="p-rotulo">Contenido</p>
@@ -58,6 +63,7 @@ const color = colorUnidad(unidad.data.numero);
           <span class="p-sig-sub">punteros, memoria, archivos y más →</span>
         </a>
       )}
+     </div>
     </div>
     <p class="franja-pista">deslizá para ver más <span aria-hidden="true">&gt;&gt;&gt;</span></p>
     <a class="franja-abajo" href="#teoria">la teoría sigue abajo ↓</a>
@@ -98,10 +104,13 @@ const color = colorUnidad(unidad.data.numero);
 
 <script>
   import { leidas, marcarLeida } from '../../lib/progreso';
-  import { ruedaHorizontal } from '../../lib/ruedaHorizontal';
+  import { franjaHorizontal } from '../../lib/franjaHorizontal';
   const carril = document.querySelector<HTMLElement>('.franja .carril');
-  if (carril) {
-    ruedaHorizontal(carril);
+  const tren = document.querySelector<HTMLElement>('.franja .tren');
+  // En el celular la franja usa el desplazamiento nativo con imán; en pantallas grandes va con transformaciones.
+  const ancha = window.matchMedia('(min-width: 701px)');
+  if (carril && tren) {
+    franjaHorizontal(carril, tren, () => ancha.matches && document.documentElement.dataset.tema === 'poster');
   }
   const raiz = document.querySelector<HTMLElement>('.disposicion')!;
   const unidad = raiz.dataset.unidad!;
@@ -153,10 +162,12 @@ const color = colorUnidad(unidad.data.numero);
   .cuerpo :global(h2) { scroll-margin-top: 5rem; }
   .ancla-teoria { display: block; scroll-margin-top: 5rem; }
   .franja { width: 100vw; margin: -2.5rem 0 2rem calc(50% - 50vw); position: relative; }
-  .carril { display: flex; height: calc(100svh - 64px); min-height: 520px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .carril { height: calc(100svh - 64px); min-height: 520px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .carril:global(.arrastrando) a { pointer-events: none; }
+  .tren { display: flex; height: 100%; width: max-content; will-change: transform; }
   .carril::-webkit-scrollbar { display: none; }
   .panel { flex: none; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; }
-  .p-afiche { width: max(40vw, calc((100svh - 64px) * 0.62)); background: linear-gradient(90deg, #fbf9f7, #f1ece8); padding: 6vh 4vw; }
+  .p-afiche { width: max(40vw, calc((100svh - 64px) * 0.62)); background: color-mix(in srgb, var(--afiche) 28%, #f4f0ed); padding: 6vh 4vw; }
   .p-afiche :global(.afiche) { width: min(100%, calc((100svh - 64px - 12vh) * 300 / 430)); box-shadow: 0 30px 50px -30px rgba(61, 52, 52, 0.5); }
   .p-texto { width: max(40vw, 420px); background: var(--afiche); color: var(--afiche-tinta); text-align: center; padding: 6vh 4vw; }
   .p-texto-cuerpo { position: relative; z-index: 3; max-width: 30rem; }
@@ -168,6 +179,9 @@ const color = colorUnidad(unidad.data.numero);
   .p-datos { margin: 0; display: grid; gap: 0.8rem; }
   .p-datos dt { font-weight: 700; }
   .p-datos dd { margin: 0; font-size: 0.85rem; opacity: 0.85; }
+  /* Lámina: la ilustración de la unidad en grande, sobre su color apenas lavado. */
+  .p-lamina { width: max(46vw, 520px); background: color-mix(in srgb, var(--afiche) 55%, #f4f0ed); padding: 8vh 4vw; }
+  .p-lamina-dibujo { width: 100%; max-width: 760px; }
   .p-indice { width: max(34vw, 380px); align-items: flex-start; padding: 6vh 4vw; background: var(--fondo); }
   .p-rotulo { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: 0.8rem; color: #a89c99; margin: 0 0 1rem; }
   .p-indice ol { margin: 0 0 2rem; padding-left: 1.6rem; font-size: clamp(1.05rem, 1.6vw, 1.35rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.7; color: #6f6363; }
@@ -185,20 +199,28 @@ const color = colorUnidad(unidad.data.numero);
   .franja-pista span { display: inline-block; animation: empuja 1.4s ease-in-out infinite; }
   @keyframes empuja { 50% { transform: translateX(5px); } }
   :global(html[data-tema='poster']) .con-franja { display: none; }
-  :global(html[data-tema='poster']) .p-texto-cuerpo > *, :global(html[data-tema='poster']) .p-indice > * {
-    animation: sube-panel 800ms var(--ease-out) both; }
-  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(2) { animation-delay: 80ms; }
-  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(3) { animation-delay: 160ms; }
-  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(n+4) { animation-delay: 240ms; }
+  /* Entrada: mientras el afiche llega (View Transition), el panel de texto se tiñe desde el papel hasta su color
+     y el texto aparece en orden; el resumen, palabra por palabra. */
+  :global(html[data-tema='poster']) .p-texto { animation: tinta 900ms cubic-bezier(0.23, 1, 0.32, 1) 250ms both; }
+  @keyframes tinta { from { background-color: color-mix(in srgb, var(--afiche) 12%, #f4f0ed); color: transparent; } }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > :not(.p-resumen), :global(html[data-tema='poster']) .p-indice > * {
+    animation: sube-panel 800ms var(--ease-out) both; animation-delay: 420ms; }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(2) { animation-delay: 500ms; }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(n+4) { animation-delay: 900ms; }
+  :global(html[data-tema='poster']) .pal { display: inline-block; animation: palabra 500ms var(--ease-out) both; animation-delay: calc(560ms + var(--k) * 22ms); }
+  @keyframes palabra { from { opacity: 0; transform: translateY(6px); } }
   @keyframes sube-panel { from { opacity: 0; transform: translateY(24px); } }
   @media (max-width: 700px) {
-    .carril { height: auto; min-height: 0; scroll-snap-type: x mandatory; }
+    .carril { height: auto; min-height: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .tren { transform: none !important; }
+    .p-lamina { width: 88vw; }
     .panel { width: 88vw; min-height: 70svh; scroll-snap-align: start; }
     .p-afiche :global(.afiche) { width: 100%; }
     .franja-abajo { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .franja-pista span, :global(html[data-tema='poster']) .p-texto-cuerpo > *, :global(html[data-tema='poster']) .p-indice > * { animation: none; }
+    .franja-pista span, :global(html[data-tema='poster']) .p-texto-cuerpo > *, :global(html[data-tema='poster']) .p-indice > *,
+    :global(html[data-tema='poster']) .p-texto, :global(html[data-tema='poster']) .pal { animation: none; }
   }
   .anterior-siguiente { display: flex; justify-content: space-between; margin-top: 3rem; }
   @media (max-width: 900px) {
