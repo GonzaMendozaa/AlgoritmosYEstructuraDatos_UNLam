@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { url } from '../../lib/url';
 import NavModulos from '../../components/NavModulos.astro';
+import { colorUnidad, estiloAfiche } from '../../lib/colores';
 
 export async function getStaticPaths() {
   const unidades = await getCollection('unidades');
@@ -34,8 +35,10 @@ const siguiente = todas[i + 1];
     </aside>
     <article class="cuerpo">
       <p class="miga"><a href={url('/unidades/')}>Unidades</a> / {unidad.data.corto}</p>
-      <span class="etiqueta">Semanas {unidad.data.semanas}</span>
-      <h1>{unidad.data.titulo}</h1>
+      <header class="cabecera afiche-papel" style={estiloAfiche(colorUnidad(unidad.data.numero))}>
+        <span class="etiqueta">{unidad.data.numero === 0 ? 'Repaso' : `Unidad ${unidad.data.numero}`} · Semanas {unidad.data.semanas}</span>
+        <h1>{unidad.data.titulo}</h1>
+      </header>
       {unidad.data.borrador && (
         <p class="pendiente">Esta unidad está en preparación. Se completa en la próxima etapa siguiendo el molde de la Unidad 2 (Pila).</p>
       )}

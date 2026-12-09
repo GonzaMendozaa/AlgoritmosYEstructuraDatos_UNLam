@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { cronograma } from '../data/cronograma';
 import { url } from '../lib/url';
+import { colorUnidad, estiloAfiche } from '../lib/colores';
 import '../lib/iso/iso.css';
 
 const unidades = (await getCollection('unidades')).sort((a, b) => a.data.numero - b.data.numero);
@@ -20,10 +21,50 @@ for (const s of cronograma) {
     tramos.push({ desde: s.numero, hasta: s.numero, tema: u ? u.data.corto : s.corto ?? s.tema, unidad: s.unidad, evaluacion: !!s.evaluacion });
   }
 }
+const claves: Record<number, string[]> = {
+  0: ['memoria', 'void *', 'archivos'],
+  1: ['abstracción', 'primitivas', 'vector'],
+  2: ['lifo', 'estática', 'dinámica'],
+  3: ['fifo', 'circular', 'dinámica'],
+  4: ['simple', 'circular', 'doble'],
+  5: ['caso base', 'ida', 'vuelta'],
+  6: ['abb', 'recorridos', 'índices'],
+};
+const giros = [-2.2, 1.6, -1.1, 2.1, -1.7, 1.2, -2.4];
+// Tamaño de la palabra del afiche para que entre en el ancho: depende de la cantidad de letras.
+const tamPalabra = (p: string) => Math.min(116, Math.round(360 / Math.max(p.length, 3)));
 const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden - b.data.orden);
 ---
 <Base titulo="Inicio" seccion="inicio">
-  <section class="heroe">
+  <section class="afiches solo-poster" aria-label="Unidades como afiches">
+    <ol class="pista" tabindex="0">
+      {unidades.map((u, i) => {
+        const palabra = u.data.corto.toUpperCase();
+        const ejs = porUnidad(u.data.numero).length;
+        return (
+          <li class="item" style={`--giro:${giros[i % giros.length]}deg`}>
+            <a href={url(`/unidades/${u.id}/`)} aria-label={`${u.data.titulo}: ${ejs} ejercicios`}>
+              <div class="afiche afiche-papel" style={estiloAfiche(colorUnidad(u.data.numero))}>
+                <span class="af-arriba">{u.data.numero === 0 ? 'repaso' : `unidad ${u.data.numero}`} · semanas {u.data.semanas}</span>
+                <span class="af-palabra" style={`font-size:${tamPalabra(palabra)}px`}>{palabra}</span>
+                <span class="af-sello"><b>{ejs}</b>ejercicios</span>
+                <span class="af-abajo">{claves[u.data.numero].map((c) => <span>{c}</span>)}</span>
+              </div>
+              <span class="af-titulo">{u.data.corto.toLowerCase()}</span>
+              <span class="af-sub">{u.data.titulo.toLowerCase()}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+    <div class="af-controles">
+      <button class="boton" type="button" data-dir="-1" aria-label="Unidad anterior">←</button>
+      <span class="af-pista suave chico">arrastrá o usá las flechas</span>
+      <button class="boton" type="button" data-dir="1" aria-label="Unidad siguiente">→</button>
+    </div>
+  </section>
+
+  <section class="heroe sin-poster">
     <div class="heroe-texto">
       <p class="rotulo"><span class="num">●</span> Algoritmos y Estructura de Datos · 3640 · UNLaM</p>
       <h1>Toda la materia, de la primera pila al último índice.</h1>
@@ -118,6 +159,44 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
     }
   }
 
+  // Carrusel de afiches (tema Póster): el más cercano al centro se agranda y muestra su título.
+  const pista = document.querySelector<HTMLElement>('.afiches .pista');
+  if (pista) {
+    const items = [...pista.querySelectorAll<HTMLElement>('.item')];
+    let cuadro = 0;
+    const marcarCentro = () => {
+      cuadro = 0;
+      const centro = pista.getBoundingClientRect().left + pista.clientWidth / 2;
+      let mejor = items[0];
+      let dist = Infinity;
+      items.forEach((it) => {
+        const r = it.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - centro);
+        if (d < dist) { dist = d; mejor = it; }
+      });
+      items.forEach((it) => it.classList.toggle('centro', it === mejor));
+    };
+    pista.addEventListener('scroll', () => { if (!cuadro) cuadro = requestAnimationFrame(marcarCentro); }, { passive: true });
+    const ir = (dir: number) => {
+      const i = items.findIndex((it) => it.classList.contains('centro'));
+      const sig = items[Math.min(items.length - 1, Math.max(0, i + dir))];
+      pista.scrollTo({ left: sig.offsetLeft + sig.offsetWidth / 2 - pista.clientWidth / 2, behavior: 'smooth' });
+    };
+    document.querySelectorAll<HTMLButtonElement>('.af-controles [data-dir]').forEach((b) => b.addEventListener('click', () => ir(Number(b.dataset.dir))));
+    pista.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); ir(e.key === 'ArrowRight' ? 1 : -1); }
+    });
+    // Arranca centrado en la Pila (U2), la primera estructura de la materia.
+    const inicial = () => {
+      const u2 = items[2] ?? items[0];
+      pista.scrollLeft = u2.offsetLeft + u2.offsetWidth / 2 - pista.clientWidth / 2;
+      marcarCentro();
+    };
+    inicial();
+    window.addEventListener('tema-cambio', () => requestAnimationFrame(inicial));
+    window.addEventListener('resize', marcarCentro);
+  }
+
   function pintar() {
     const hechos = new Set(resueltos());
     document.querySelectorAll<HTMLElement>('.tarjeta').forEach((t) => {
@@ -141,6 +220,40 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
   .figura :global(.iso-plate) { padding: 40px 10px 34px; box-shadow: 0 0 0 1px var(--borde); }
   .figura :global(.fig-mensaje) { min-height: 2.8em; margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--texto-suave); }
   @media (max-width: 860px) { .heroe { grid-template-columns: 1fr; } }
+
+  .afiches { width: 100vw; margin: -1rem 0 1rem calc(50% - 50vw); }
+  .pista { list-style: none; margin: 0; padding: 2.5rem calc(50% - 150px) 1rem; display: flex; gap: clamp(1.5rem, 5vw, 4.5rem);
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; }
+  .pista::-webkit-scrollbar { display: none; }
+  .item { flex: none; width: 300px; scroll-snap-align: center; }
+  .item a { display: flex; flex-direction: column; align-items: center; text-decoration: none; }
+  .afiche { width: 100%; aspect-ratio: 300 / 430; background: var(--afiche); color: var(--afiche-tinta); overflow: hidden;
+    display: grid; grid-template-rows: auto 1fr auto; padding: 1.3rem 1.2rem 1.1rem;
+    transform: perspective(900px) rotate(var(--giro)) rotateY(calc(var(--giro) * 3)) scale(0.9);
+    box-shadow: 0 2px 4px rgba(61, 52, 52, 0.08), 0 24px 40px -24px rgba(61, 52, 52, 0.45);
+    transition: transform 520ms var(--ease-out), box-shadow 520ms var(--ease-out); }
+  .centro .afiche { transform: perspective(900px) rotate(0deg) scale(1.04); box-shadow: 0 2px 4px rgba(61, 52, 52, 0.1), 0 40px 60px -30px rgba(61, 52, 52, 0.55); }
+  @media (hover: hover) and (pointer: fine) { .item a:hover .afiche { transform: perspective(900px) rotate(0deg) scale(1.06); } }
+  .afiche > * { position: relative; z-index: 3; }
+  .af-arriba { text-align: center; text-transform: uppercase; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.32em; }
+  .af-palabra { align-self: center; justify-self: center; font-weight: 800; letter-spacing: -0.06em; line-height: 0.82; text-align: center; white-space: nowrap; }
+  .af-sello { position: absolute; right: 0.9rem; bottom: 3rem; width: 74px; height: 74px; border-radius: 50%; background: var(--afiche-sello);
+    color: var(--afiche-sello-tinta); display: grid; place-content: center; text-align: center; transform: rotate(-12deg); font-size: 0.62rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.05; }
+  .af-sello b { display: block; font-size: 1.6rem; letter-spacing: -0.04em; }
+  .af-abajo { display: flex; justify-content: space-between; gap: 0.4rem; font-size: 0.7rem; font-weight: 600; }
+  .af-titulo, .af-sub { opacity: 0; transform: translateY(6px); transition: opacity 300ms ease, transform 300ms var(--ease-out); text-align: center; }
+  .af-titulo { margin-top: 1.6rem; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; color: #8c8080; }
+  .af-sub { font-size: 0.9rem; color: #a89c99; }
+  .centro .af-titulo, .centro .af-sub { opacity: 1; transform: none; }
+  .af-controles { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 0.4rem; }
+  @media (prefers-reduced-motion: reduce) { .afiche, .af-titulo, .af-sub { transition: none; } }
+  @media (max-width: 600px) {
+    .item { width: 240px; }
+    .pista { padding-inline: calc(50% - 120px); }
+    .af-palabra { zoom: 0.8; }
+    .af-arriba { letter-spacing: 0.18em; font-size: 0.64rem; }
+  }
 
   .titulo-seccion { display: flex; flex-direction: column; gap: 0.6rem; }
   .titulo-seccion .rotulo { letter-spacing: 0.08em; font-weight: 400; }

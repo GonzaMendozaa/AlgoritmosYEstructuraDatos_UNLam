@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { url } from '../../lib/url';
+import { colorTema, estiloAfiche } from '../../lib/colores';
 
 export async function getStaticPaths() {
   const temas = await getCollection('temas');
@@ -46,8 +47,10 @@ const siguiente = todos[i + 1];
     </aside>
     <article class="cuerpo">
       <p class="miga"><a href={url('/temas/')}>Temas</a> / {tema.data.corto}</p>
-      <span class="etiqueta fuente">Apunte: {tema.data.fuente}</span>
-      <h1>{tema.data.titulo}</h1>
+      <header class="cabecera afiche-papel" style={estiloAfiche(colorTema(tema.data.orden))}>
+        <span class="etiqueta fuente">Apunte: {tema.data.fuente}</span>
+        <h1>{tema.data.titulo}</h1>
+      </header>
       <Content />
       <nav class="anterior-siguiente">
         {anterior ? <a class="boton" href={url(`/temas/${anterior.id}/`)}>← {anterior.data.corto}</a> : <span></span>}
