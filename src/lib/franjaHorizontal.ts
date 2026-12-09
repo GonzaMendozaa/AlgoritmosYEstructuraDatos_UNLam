@@ -36,7 +36,17 @@ export function franjaHorizontal(ventana: HTMLElement, tren: HTMLElement, activo
 
   ventana.addEventListener('wheel', (e) => {
     if (!activo()) return;
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const vertical = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+    // Si debajo del puntero hay algo que se recorre por dentro (un visualizador, un código largo), la rueda es suya.
+    if (vertical) {
+      for (let n = e.target as HTMLElement | null; n && n !== ventana; n = n.parentElement) {
+        if (n.scrollHeight > n.clientHeight + 1) {
+          const oy = getComputedStyle(n).overflowY;
+          if ((oy === 'auto' || oy === 'scroll') && ((e.deltaY > 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 1) || (e.deltaY < 0 && n.scrollTop > 0))) return;
+        }
+      }
+    }
+    const d = vertical ? e.deltaY : e.deltaX;
     if ((d > 0 && objetivo < max - 0.5) || (d < 0 && objetivo > 0.5)) {
       e.preventDefault();
       ir(objetivo + d * (e.deltaMode === 1 ? 28 : 1));
@@ -92,5 +102,10 @@ export function franjaHorizontal(ventana: HTMLElement, tren: HTMLElement, activo
   ventana.addEventListener('dragstart', (e) => e.preventDefault());
   window.addEventListener('resize', medir);
   medir();
-  return { ir };
+  return {
+    ir,
+    medir,
+    // Lleva la franja hasta un elemento (su borde izquierdo queda a un margen del borde de la pantalla).
+    irA: (el: HTMLElement) => ir(pos + el.getBoundingClientRect().left - ventana.getBoundingClientRect().left - 48),
+  };
 }

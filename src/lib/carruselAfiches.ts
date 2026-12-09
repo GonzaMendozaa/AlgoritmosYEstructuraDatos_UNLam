@@ -24,15 +24,25 @@ export function carruselAfiches(pista: HTMLElement, items: HTMLElement[], op: Op
   const fuera = items.map(() => false);
   const mod = (a: number, m: number) => ((a % m) + m) % m;
 
+  // El afiche del centro va adelante: tamaño completo; los demás, a ESCALA y con un espacio parejo entre bordes.
+  const ESCALA = 0.8;
+  let ancho = 1;
+  let sep = 16;
+  let c1 = 1;
   function medir() {
-    const ancho = items[0].offsetWidth;
+    ancho = items[0].offsetWidth;
+    sep = Math.max(16, Math.min(40, window.innerWidth * 0.024));
     const viejo = W;
-    W = ancho + Math.max(16, Math.min(38, window.innerWidth * 0.022));
+    W = ancho * ESCALA + sep;
+    c1 = ((1 + ESCALA) / 2) * ancho + sep;
     L = W * n;
     pos = (pos / viejo) * W;
     objetivo = (objetivo / viejo) * W;
     ultimo = pos;
   }
+  // Distancia lógica (en afiches) -> posición en pantalla y escala, con el del centro adelante.
+  const suave = (t: number) => t * t * (3 - 2 * t);
+  const zs = items.map(() => -1);
 
   function pintar() {
     const borde = window.innerWidth / 2 + W;
@@ -43,13 +53,22 @@ export function carruselAfiches(pista: HTMLElement, items: HTMLElement[], op: Op
       if (x > L / 2) {
         x -= L;
       }
-      const afuera = Math.abs(x) > borde;
+      const d = Math.abs(x) / W;
+      const cerca = suave(Math.min(1, d));
+      const vx = Math.sign(x) * (d <= 1 ? d * c1 : c1 + (d - 1) * W);
+      const esc = 1 - (1 - ESCALA) * cerca;
+      const afuera = Math.abs(vx) - (ancho * esc) / 2 > borde - W;
       if (afuera !== fuera[i]) {
         fuera[i] = afuera;
         items[i].classList.toggle('fuera', afuera);
       }
       if (!afuera) {
-        items[i].style.transform = `translate3d(${x.toFixed(2)}px,0,0) perspective(1600px) rotateY(${giro}deg) skewY(${piel}deg)`;
+        const z = Math.max(0, 10 - Math.round(d * 3));
+        if (z !== zs[i]) {
+          zs[i] = z;
+          items[i].style.zIndex = String(z);
+        }
+        items[i].style.transform = `translate3d(${vx.toFixed(2)}px,0,0) scale(${esc.toFixed(4)}) perspective(1600px) rotateY(${giro}deg) skewY(${piel}deg)`;
       }
     }
     const c = mod(Math.round(pos / W), n);
@@ -186,6 +205,12 @@ export function carruselAfiches(pista: HTMLElement, items: HTMLElement[], op: Op
     // Avanza o retrocede de a un afiche desde donde va a quedar el carrusel.
     paso: (dir: number) => ir(acomodar(objetivo) + dir * W),
     reiniciar: iniciar,
+    // Lleva el afiche i al centro por el camino más corto.
+    irA: (i: number) => {
+      let dx = mod(i * W - objetivo, L);
+      if (dx > L / 2) dx -= L;
+      ir(acomodar(objetivo + dx));
+    },
     centro: () => centro,
   };
 }

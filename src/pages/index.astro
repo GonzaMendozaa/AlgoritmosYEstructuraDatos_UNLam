@@ -21,13 +21,24 @@ for (const s of cronograma) {
     tramos.push({ desde: s.numero, hasta: s.numero, tema: u ? u.data.corto : s.corto ?? s.tema, unidad: s.unidad, evaluacion: !!s.evaluacion });
   }
 }
+// Borde de tela: cada afiche se recorta con un contorno apenas ondulado (fijo, no se recalcula al moverse).
+function tela(semilla: number) {
+  const pts: string[] = [];
+  const f = (v: number) => v.toFixed(2);
+  const ola = (t: number, k: number) => Math.sin(t * Math.PI * (2 + (semilla % 3)) + semilla * k) * 0.55 + Math.sin(t * Math.PI * 5 + semilla) * 0.2;
+  for (let t = 0; t <= 1.0001; t += 0.1) pts.push(`${f(t * 100)}% ${f(0.6 + ola(t, 1.3))}%`);
+  for (let t = 0.1; t <= 1.0001; t += 0.1) pts.push(`${f(99.3 + ola(t, 2.1) * 0.8)}% ${f(t * 100)}%`);
+  for (let t = 0.9; t >= -0.0001; t -= 0.1) pts.push(`${f(t * 100)}% ${f(99.4 + ola(t, 0.7) * 0.8)}%`);
+  for (let t = 0.9; t >= 0.0999; t -= 0.1) pts.push(`${f(0.6 + ola(t, 1.7) * 0.8)}% ${f(t * 100)}%`);
+  return `polygon(${pts.join(',')})`;
+}
 const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden - b.data.orden);
 ---
 <Base titulo="Inicio" seccion="inicio">
   <section class="afiches solo-poster" aria-label="Unidades como afiches">
     <ol class="pista" tabindex="0">
       {unidades.map((u, i) => (
-        <li class="item" style={`--i:${i}`}>
+        <li class="item" style={`--i:${i};--tela:${tela(i + 2)}`}>
           <a href={url(`/unidades/${u.id}/`)} aria-label={`${u.data.titulo}: ${porUnidad(u.data.numero).length} ejercicios`}>
             <div class="ondea"><div class="pose">
               <Afiche numero={u.data.numero} corto={u.data.corto} semanas={u.data.semanas} ejercicios={porUnidad(u.data.numero).length} id={u.id} />
@@ -100,8 +111,11 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
   import { crearFiguraPila, CAPACIDAD } from '../visualizadores/pila/figura';
 
   // Figura del inicio: una pila que se usa sola mientras está a la vista.
+  // En el tema Póster la portada no la muestra: se arma recién si se cambia a otro tema (ahorra memoria).
   const lugar = document.querySelector<HTMLElement>('.heroe .figura');
-  if (lugar) {
+  const armarFigura = () => {
+    if (!lugar || lugar.dataset.armada || document.documentElement.dataset.tema === 'poster') return;
+    lugar.dataset.armada = '1';
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const vista = crearFiguraPila(lugar, reducido, { fig: 'Fig 0', pista: 'Una pila, en vivo' });
     const valores: number[] = [];
@@ -135,7 +149,9 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
     } else {
       new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; if (visible) correr(); }).observe(lugar);
     }
-  }
+  };
+  armarFigura();
+  window.addEventListener('tema-cambio', armarFigura);
 
   // Carrusel de afiches (tema Póster): infinito y movido solo con transformaciones (ver lib/carruselAfiches).
   const pista = document.querySelector<HTMLElement>('.afiches .pista');
@@ -153,9 +169,12 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
       const a = (e.target as HTMLElement).closest('a');
       if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || reducido || !esPoster()) return;
       e.preventDefault();
-      a.closest('.item')!.classList.add('elegido');
+      const elegido = a.closest<HTMLElement>('.item')!;
+      // Si eligió uno de costado, primero viene al centro; mientras, los demás se aplastan.
+      carrusel.irA(items.indexOf(elegido));
+      elegido.classList.add('elegido');
       pista.classList.add('saliendo');
-      window.setTimeout(() => { location.href = a.href; }, 400);
+      window.setTimeout(() => { location.href = a.href; }, elegido.classList.contains('centro') ? 380 : 560);
     });
     window.addEventListener('pageshow', () => {
       pista.classList.remove('saliendo');
@@ -192,11 +211,11 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
     justify-content: center; position: relative; }
   /* Afiches grandes y juntos, planos como en la vidriera de referencia; el ancho sale del alto disponible.
      Los ubica el script con translate3d (sin scroll), así que la pista solo reserva el alto. */
-  .afiches { --ancho: clamp(240px, min(25vw, calc((100svh - 300px) * 0.7)), 420px); }
+  .afiches { --ancho: clamp(250px, min(27vw, calc((100svh - 280px) * 0.72)), 460px); }
   .pista { list-style: none; margin: 0; padding: 0; position: relative; height: calc(var(--ancho) * 430 / 300 + 7.5rem);
     overflow: hidden; outline: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .pista:global(.arrastrando) a { pointer-events: none; }
-  .item { position: absolute; top: 1.5rem; left: calc(50% - var(--ancho) / 2); width: var(--ancho); transform-origin: 50% 0;
+  .item { position: absolute; top: 1.5rem; left: calc(50% - var(--ancho) / 2); width: var(--ancho); transform-origin: 50% 40%;
     will-change: transform; backface-visibility: hidden; }
   .item:global(.fuera) { visibility: hidden; }
   .item a { display: flex; flex-direction: column; align-items: center; text-decoration: none; -webkit-user-drag: none; }
@@ -204,9 +223,11 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
   /* Solo se anima la ilustración del afiche del centro (o el que está bajo el mouse): el resto queda quieto. */
   .item { --ilu-juego: paused; }
   .item.centro, .item:hover { --ilu-juego: running; }
-  .pose { transform-origin: 50% 50%; box-shadow: 0 1px 2px rgba(61, 52, 52, 0.08), 0 18px 30px -22px rgba(61, 52, 52, 0.4);
+  .pose { transform-origin: 50% 50%; box-shadow: 0 22px 32px -24px rgba(61, 52, 52, 0.45);
     transition: transform 420ms cubic-bezier(0.77, 0, 0.175, 1), opacity 300ms ease; }
+  .pose :global(.afiche) { clip-path: var(--tela); }
   .pista:global(.saliendo) .item:not(:global(.elegido)) .pose { transform: scaleY(0.03); opacity: 0; }
+  .pista:global(.saliendo) .item:global(.elegido) .pose { transform: scale(1.03); }
   .pista:global(.saliendo) .af-titulo, .pista:global(.saliendo) .af-sub { opacity: 0; }
   .af-titulo, .af-sub { opacity: 0; transform: translateY(6px); transition: opacity 300ms ease, transform 300ms var(--ease-out); text-align: center; }
   .af-titulo { margin-top: 1.2rem; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; color: #8c8080; }
