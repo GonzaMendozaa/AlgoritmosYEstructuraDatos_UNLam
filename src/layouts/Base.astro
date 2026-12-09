@@ -20,6 +20,7 @@ const nav = [
   { id: 'examenes', texto: 'Modelos de examen', href: url('/examenes/') },
   { id: 'compilador', texto: 'Compilador', href: url('/compilador/') },
 ];
+import DefsIlustraciones from '../components/DefsIlustraciones.astro';
 ---
 <!doctype html>
 <html lang="es">
@@ -36,6 +37,7 @@ const nav = [
     <meta name="description" content="Algoritmos y Estructura de Datos (3640, UNLaM): teoría, visualizadores, ejercicios con solución en C y compilador en el navegador." />
   </head>
   <body>
+    <DefsIlustraciones />
     <a class="saltar" href="#contenido">Saltar al contenido</a>
     <header class="barra">
       <a class="logo" href={url('/')}>AEyD 3640</a>

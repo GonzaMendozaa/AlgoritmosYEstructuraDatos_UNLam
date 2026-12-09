@@ -1,7 +1,8 @@
 ---
-// Ilustración de cada afiche (tema Póster): dibujos planos con contorno negro y una animación corta.
-// Si en public/ilustraciones/ hay un archivo u<N>.webm, u<N>.mp4, u<N>.webp o u<N>.png, se usa ese en su lugar
-// (así se pueden poner ilustraciones animadas hechas aparte sin tocar el código).
+// Ilustración de cada afiche (tema Póster), en clave pop art editorial: objetos crema con contorno negro grueso,
+// sombra dura desplazada, semitonos de imprenta y marcas de impacto, cada uno con una animación propia en loop.
+// Las tramas (semitono, damero) y el recorte de la pantalla del TDA están en DefsIlustraciones.astro (una sola vez
+// por página). Si en public/ilustraciones/ hay un archivo u<N>.webm, .mp4, .gif, .webp o .png, se usa ese en su lugar.
 import fs from 'node:fs';
 import path from 'node:path';
 import { url } from '../lib/url';
@@ -9,157 +10,364 @@ import { url } from '../lib/url';
 interface Props { numero: number }
 const { numero } = Astro.props;
 const carpeta = path.join(process.cwd(), 'public', 'ilustraciones');
-const externo = ['webm', 'mp4', 'webp', 'png']
+const externo = ['webm', 'mp4', 'gif', 'webp', 'png']
   .map((ext) => `u${numero}.${ext}`)
   .find((f) => fs.existsSync(path.join(carpeta, f)));
 const esVideo = externo && /\.(webm|mp4)$/.test(externo);
-const T = '#1d1a1a';
+
+// Paleta de impresión (tintas planas).
+const I = '#1d1a1a';
+const C = '#f4ead5';
+const C2 = '#ddd3bd';
+const Y = '#ffd23f';
+const P = '#ff5c9a';
+const G = '#62cc3f';
+const B = '#2f6cf0';
+const R = '#e8331c';
+const O = '#ff8a1f';
+const N = '#2a2626';
+const SEMI = 'url(#ilu-semitono)';
+const DAMERO = 'url(#ilu-damero)';
+
+// Geometría en trazos de path.
+const f = (n: number) => Math.round(n * 100) / 100;
+const rr = (x: number, y: number, w: number, h: number, r = 0) => r <= 0
+  ? `M${f(x)} ${f(y)}H${f(x + w)}V${f(y + h)}H${f(x)}Z`
+  : `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${r} ${r} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}A${r} ${r} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${r} ${r} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}A${r} ${r} 0 0 1 ${f(x + r)} ${f(y)}Z`;
+const el = (cx: number, cy: number, rx: number, ry = rx) =>
+  `M${f(cx - rx)} ${f(cy)}A${f(rx)} ${f(ry)} 0 1 0 ${f(cx + rx)} ${f(cy)}A${f(rx)} ${f(ry)} 0 1 0 ${f(cx - rx)} ${f(cy)}Z`;
+const ci = (cx: number, cy: number, r: number) => el(cx, cy, r, r);
+const rayos = (cx: number, cy: number, r1: number, r2: number, angulos: number[]) => angulos.map((a) => {
+  const t = (a * Math.PI) / 180;
+  return `M${f(cx + r1 * Math.cos(t))} ${f(cy + r1 * Math.sin(t))}L${f(cx + r2 * Math.cos(t))} ${f(cy + r2 * Math.sin(t))}`;
+}).join('');
+
+// Una pieza: d + relleno. Por defecto lleva sombra dura y contorno; `trazo: 0` la deja sin contorno (tramas);
+// `linea` la dibuja solo como trazo; `t` es un texto.
+interface Pieza { d?: string; f?: string; sombra?: boolean; trazo?: number; linea?: boolean; color?: string; t?: string; x?: number; y?: number; tam?: number }
+interface Grupo { c?: string; tr?: string; st?: string; p: Pieza[] }
+
+const semi = (d: string): Pieza => ({ d, f: SEMI, sombra: false, trazo: 0 });
+const linea = (d: string, trazo = 4, color = I): Pieza => ({ d, linea: true, trazo, color });
+
+// Mano que señala: dedo hacia arriba con la punta en (0,0).
+const mano: Pieza[] = [
+  { d: rr(-15, 64, 46, 17, 4), f: C },
+  linea('M-6 69V76M4 69V76M14 69V76M24 69V76', 2.5),
+  { d: rr(-17, 26, 46, 44, 15), f: C },
+  { d: rr(-29, 38, 24, 14, 7), f: C },
+  { d: rr(6, 28, 24, 18, 9), f: C },
+  { d: rr(7, 45, 22, 17, 8.5), f: C },
+  { d: rr(-7, -2, 14, 46, 7), f: C },
+  linea('M-3 7H3', 2.5),
+];
+
+function peon(cx: number, base: number, s: number, color: string): Pieza[] {
+  return [
+    { d: `M${f(cx - 24 * s)} ${base}C${f(cx - 24 * s)} ${f(base - 30 * s)} ${f(cx - 14 * s)} ${f(base - 44 * s)} ${f(cx - 8 * s)} ${f(base - 50 * s)}H${f(cx + 8 * s)}C${f(cx + 14 * s)} ${f(base - 44 * s)} ${f(cx + 24 * s)} ${f(base - 30 * s)} ${f(cx + 24 * s)} ${base}Z`, f: color },
+    semi(`M${f(cx + 6 * s)} ${f(base - 2)}C${f(cx + 16 * s)} ${f(base - 24 * s)} ${f(cx + 12 * s)} ${f(base - 38 * s)} ${f(cx + 6 * s)} ${f(base - 46 * s)}C${f(cx + 16 * s)} ${f(base - 40 * s)} ${f(cx + 22 * s)} ${f(base - 26 * s)} ${f(cx + 22 * s)} ${f(base - 2)}Z`),
+    { d: ci(cx, base - 62 * s, 15 * s), f: color },
+    { d: ci(cx - 5 * s, base - 67 * s, 4 * s), f: 'rgba(255,255,255,0.55)', sombra: false, trazo: 0 },
+  ];
+}
+
+function muneca(cx: number, base: number, s: number, color: string): Pieza[] {
+  const y = (v: number) => f(base - v * s);
+  const x = (v: number) => f(cx + v * s);
+  return [
+    { d: `M${x(-30)} ${base}C${x(-38)} ${y(36)} ${x(-28)} ${y(58)} ${x(-20)} ${y(70)}C${x(-30)} ${y(86)} ${x(-24)} ${y(118)} ${cx} ${y(118)}C${x(24)} ${y(118)} ${x(30)} ${y(86)} ${x(20)} ${y(70)}C${x(28)} ${y(58)} ${x(38)} ${y(36)} ${x(30)} ${base}Z`, f: color },
+    semi(`M${x(12)} ${base - 2}C${x(26)} ${y(30)} ${x(22)} ${y(56)} ${x(14)} ${y(70)}C${x(22)} ${y(58)} ${x(32)} ${y(36)} ${x(27)} ${base - 2}Z`),
+    { d: el(cx, base - 34 * s, 19 * s, 23 * s), f: C, sombra: false, trazo: 3 },
+    ...[0, 72, 144, 216, 288].map((a): Pieza => {
+      const t = ((a - 90) * Math.PI) / 180;
+      return { d: ci(cx + Math.cos(t) * 7 * s, base - 36 * s + Math.sin(t) * 7 * s, 5 * s), f: I, sombra: false, trazo: 0 };
+    }),
+    { d: ci(cx, base - 36 * s, 3.6 * s), f: Y, sombra: false, trazo: 2 },
+    linea(`M${cx} ${y(29)}V${y(16)}M${cx} ${y(22)}l${f(6 * s)} -${f(4 * s)}`, 2.5),
+    { d: el(cx, base - 88 * s, 14 * s, 15 * s), f: C, sombra: false, trazo: 3 },
+    { d: `M${x(-14)} ${y(86)}C${x(-14)} ${y(104)} ${x(14)} ${y(104)} ${x(14)} ${y(86)}C${x(8)} ${y(96)} ${x(-8)} ${y(96)} ${x(-14)} ${y(86)}Z`, f: I, sombra: false, trazo: 2 },
+    linea(`M${x(-7)} ${y(85)}h${f(4 * s)}M${x(3)} ${y(85)}h${f(4 * s)}`, 2.5),
+    { d: ci(cx - 8 * s, base - 80 * s, 2.6 * s), f: P, sombra: false, trazo: 0 },
+    { d: ci(cx + 8 * s, base - 80 * s, 2.6 * s), f: P, sombra: false, trazo: 0 },
+    linea(`M${x(-26)} ${y(10)}H${x(26)}`, 3),
+  ];
+}
+
+function rueda(cx: number, cy: number, r: number): Grupo {
+  return {
+    c: 'u4-rueda',
+    p: [
+      { d: ci(cx, cy, r), f: N },
+      { d: ci(cx, cy, r - 4.5), f: '#5b5454', sombra: false, trazo: 0 },
+      linea(`M${cx} ${cy}L${cx + r - 3} ${cy}`, 2.5, C),
+      { d: ci(cx, cy, 2.4), f: C, sombra: false, trazo: 0 },
+    ],
+  };
+}
+
+const arbolNodos = [
+  { x: 120, y: 42, v: 8, o: 3 },
+  { x: 72, y: 96, v: 4, o: 1 }, { x: 168, y: 96, v: 12, o: 5 },
+  { x: 44, y: 150, v: 2, o: 0 }, { x: 100, y: 150, v: 6, o: 2 }, { x: 140, y: 150, v: 10, o: 4 }, { x: 196, y: 150, v: 14, o: 6 },
+];
+
+const escenas: Record<number, Grupo[]> = {
+  // Repaso: la memoria como grilla de celdas; un dedo toca una (la dirección), con la caja de herramientas y el disquete.
+  0: [
+    { p: [semi(ci(58, 58, 38))] },
+    { p: [0, 1, 2].flatMap((fila) => [0, 1, 2].filter((col) => !(fila === 0 && col === 1))
+      .map((col): Pieza => ({ d: rr(58 + col * 34, 34 + fila * 34, 28, 28, 4), f: C }))) },
+    { p: [{ d: rr(92, 34, 28, 28, 4), f: Y }], c: 'u0-tecla' },
+    { c: 'u0-rayos', p: [linea(rayos(105, 30, 12, 24, [-140, -110, -80, -50]), 4.5)] },
+    { c: 'u0-mano', p: [] },
+    { p: [
+      semi(el(62, 182, 54, 7)),
+      { d: 'M46 150L71 114L78 119L53 155Z', f: '#c98a4b' },
+      { d: 'M58 104L88 122L82 132L52 114Z', f: '#a7adb3' },
+      { d: rr(20, 142, 70, 36, 4), f: R },
+      semi(rr(68, 146, 18, 28, 2)),
+      { d: 'M24 142L31 129H79L86 142Z', f: '#b8251a' },
+      linea('M44 129V121H66V129', 4.5),
+      { d: rr(50, 148, 10, 9, 2), f: Y },
+    ] },
+    { tr: 'rotate(-9 112 166)', p: [
+      { d: rr(94, 148, 36, 36, 3), f: B },
+      { d: rr(103, 148, 18, 12, 1), f: '#c8ccd0' },
+      { d: rr(113, 150, 4, 8, 0), f: N, sombra: false, trazo: 0 },
+      { d: rr(100, 166, 24, 15, 1), f: C, sombra: false, trazo: 3 },
+      linea('M104 171H120M104 176H116', 2),
+    ] },
+    { p: [linea('M186 166c10 -12 24 2 13 11c-10 8 -19 -6 -7 -13c10 -6 20 1 18 11', 3.5)] },
+  ],
+  // TDA: una máquina cerrada; adentro trabaja (la onda), afuera solo se usan sus botones; el candado es el encapsulamiento.
+  1: [
+    { p: [semi(ci(190, 54, 32))] },
+    { p: [{ d: 'M146 142H228V160H146Z', f: DAMERO, sombra: false, trazo: 3 }] },
+    { p: [{ d: rr(62, 40, 128, 108, 14), f: C2 }, semi(rr(62, 40, 128, 108, 14))] },
+    { p: [
+      { d: rr(64, 150, 20, 10, 2), f: N }, { d: rr(148, 150, 20, 10, 2), f: N },
+      { d: rr(46, 50, 128, 106, 14), f: C },
+      { d: rr(56, 60, 108, 56, 10), f: N, sombra: false, trazo: 3 },
+    ] },
+    { c: 'u1-pantalla', st: 'clip-path:url(#ilu-pantalla)', p: [{ d: 'M24 88c5 -14 15 -14 20 0s15 14 20 0s15 -14 20 0s15 14 20 0s15 -14 20 0s15 14 20 0s15 -14 20 0s15 14 20 0', linea: true, trazo: 4, color: '#61d8ff' }] },
+    { p: [semi(rr(62, 66, 96, 44, 6)), { d: rr(56, 60, 108, 56, 10), f: 'none', sombra: false, trazo: 4 }] },
+    { p: [{ d: ci(82 + 3.5, 136 + 3.5, 11), f: I, sombra: false, trazo: 4, color: I }, { d: ci(112 + 3.5, 136 + 3.5, 11), f: I, sombra: false, trazo: 4, color: I }, { d: ci(142 + 3.5, 136 + 3.5, 11), f: I, sombra: false, trazo: 4, color: I }] },
+    { c: 'u1-boton b1', p: [{ d: ci(82, 136, 11), f: Y, sombra: false }] },
+    { c: 'u1-boton b2', p: [{ d: ci(112, 136, 11), f: P, sombra: false }] },
+    { c: 'u1-boton b3', p: [{ d: ci(142, 136, 11), f: G, sombra: false }] },
+    { c: 'u1-candado', p: [
+      linea('M176 100V88a11 11 0 0 1 22 0V100', 6),
+      { d: rr(168, 98, 38, 32, 5), f: Y },
+      semi(rr(192, 100, 12, 28, 3)),
+      { d: ci(187, 110, 4), f: I, sombra: false, trazo: 0 },
+      linea('M187 112V121', 4),
+    ] },
+    { c: 'u1-rayos', p: [linea(rayos(112, 30, 8, 20, [-125, -95, -65]), 4.5), linea(rayos(40, 54, 6, 16, [-170, -140, -110]), 4)] },
+  ],
+  // Pila: dispensador de platos con resorte; el plato de arriba sale y vuelve (apilar y desapilar por el tope).
+  2: [
+    { p: [semi(ci(56, 132, 36))] },
+    { p: [
+      { d: 'M64 150L78 140H184L170 150Z', f: C },
+      { d: 'M170 150L184 140V174L170 184Z', f: '#bfb6a3' },
+      semi('M170 150L184 140V174L170 184Z'),
+      { d: rr(64, 150, 106, 34, 3), f: '#e4dccb' },
+      linea('M132 160H160M132 166H160M132 172H160', 2.5),
+      { d: ci(74, 175, 2), f: I, sombra: false, trazo: 0 }, { d: ci(160, 175, 2), f: I, sombra: false, trazo: 0 },
+    ] },
+    { c: 'u2-resorte', p: [
+      ...[0, 1, 2, 3, 4, 5].map((k) => linea(`M96 ${144 - k * 8}C96 ${150 - k * 8} 140 ${150 - k * 8} 140 ${144 - k * 8}`, 6)),
+      ...[0, 1, 2, 3, 4, 5].map((k) => linea(`M96 ${144 - k * 8}C96 ${150 - k * 8} 140 ${150 - k * 8} 140 ${144 - k * 8}`, 2.2, '#cfd3d6')),
+    ] },
+    { c: 'u2-platos', p: [0, 1, 2, 3].flatMap((k): Pieza[] => [
+      { d: el(118, 98 - k * 9, 40, 9), f: C },
+      { d: el(118, 97 - k * 9, 28, 5), f: k % 2 ? P : '#ffd0de', sombra: false, trazo: 2.5 },
+    ]) },
+    { c: 'u2-vuela', p: [
+      { d: el(118, 40, 40, 9), f: C },
+      { d: el(118, 39, 28, 5), f: P, sombra: false, trazo: 2.5 },
+    ] },
+    { c: 'u2-rayos', p: [linea('M66 30l14 8M62 46l16 2M168 22l-10 10M178 34l-14 6', 4)] },
+    { c: 'u2-flecha', p: [{ d: 'M190 128V98H178L198 72L218 98H206V128Z', f: I, sombra: false, trazo: 0 }] },
+  ],
+  // Cola: fichas en fila; avanzan de a una, en orden de llegada, hacia la salida.
+  3: [
+    { p: [{ d: 'M6 158H104L90 182H-8Z', f: DAMERO, sombra: false, trazo: 0 }, semi(el(124, 172, 96, 9))] },
+    { c: 'u3-peon', st: '--d:0', p: peon(56, 170, 1.2, C) },
+    { c: 'u3-peon', st: '--d:1', p: peon(110, 166, 1, Y) },
+    { c: 'u3-peon', st: '--d:2', p: peon(156, 163, 0.88, P) },
+    { c: 'u3-peon', st: '--d:3', p: peon(196, 160, 0.78, B) },
+    { c: 'u3-rayos', p: [linea(rayos(46, 80, 14, 26, [-150, -120, -90]), 4.5)] },
+    { c: 'u3-flecha', p: [
+      linea('M98 62h12M90 74h14', 4),
+      { d: 'M118 74L186 56L183 44L214 60L188 80L187 68L121 84Z', f: C },
+    ] },
+  ],
+  // Lista: un tren de vagones enganchados que avanza; cada vagón lleva su dato y el último termina en la señal de alto (NULL).
+  4: [
+    { c: 'u4-humo', p: [] },
+    { c: 'u4-durmientes', p: Array.from({ length: 20 }, (_, k): Pieza => ({ d: rr(-12 + k * 14, 164, 6, 18, 1), f: '#6b2a1a', sombra: false, trazo: 2.5 })) },
+    { p: [linea('M0 170H240', 4), linea('M0 178H240', 3)] },
+    { c: 'u4-tren', p: [] },
+    { p: [
+      linea('M222 116V170', 5),
+      { d: 'M216 84H228L237 93V105L228 114H216L207 105V93Z', f: '#c71f12' },
+      { d: 'M217 88H227L233 94V104L227 110H217L211 104V94Z', f: 'none', sombra: false, trazo: 2, color: C },
+    ] },
+    { c: 'u4-rayos', p: [linea(rayos(222, 98, 22, 32, [-160, -130, -40]), 4)] },
+  ],
+  // Recursividad: mamushkas, cada una contiene una más chica hasta el caso base; saltan en cascada, como las llamadas.
+  5: [
+    { p: [semi(ci(176, 70, 42)), semi(el(126, 184, 104, 7))] },
+    { c: 'u5-m', st: '--d:0', p: muneca(60, 182, 1, R) },
+    { c: 'u5-m', st: '--d:1', p: muneca(122, 182, 0.76, O) },
+    { c: 'u5-m', st: '--d:2', p: muneca(168, 182, 0.58, Y) },
+    { c: 'u5-m', st: '--d:3', p: muneca(202, 182, 0.44, P) },
+    { c: 'u5-rayos', p: [linea(rayos(58, 58, 14, 26, [-140, -110, -80]), 4.5)] },
+  ],
+  // Árbol binario de búsqueda: el recorrido inorden enciende los nodos de menor a mayor.
+  6: [
+    { p: [semi(ci(196, 50, 32)), semi(el(120, 182, 100, 7))] },
+    { p: [linea('M120 42L72 96M120 42L168 96M72 96L44 150M72 96L100 150M168 96L140 150M168 96L196 150', 9), linea('M120 42L72 96M120 42L168 96M72 96L44 150M72 96L100 150M168 96L140 150M168 96L196 150', 3, C)] },
+    ...arbolNodos.map((n): Grupo => ({ p: [{ d: ci(n.x, n.y, 18), f: C }, semi(`M${n.x + 4} ${n.y - 16}A18 18 0 0 1 ${n.x + 4} ${n.y + 16}A22 22 0 0 0 ${n.x + 4} ${n.y - 16}Z`)] })),
+    ...arbolNodos.map((n): Grupo => ({ c: 'u6-visita', st: `animation-name:u6-v${n.o}`, p: [{ d: ci(n.x, n.y, 18), f: Y, sombra: false }] })),
+    ...arbolNodos.map((n): Grupo => ({ p: [{ t: String(n.v), x: n.x, y: n.y + 6, tam: 17 }] })),
+    { c: 'u6-rayos', p: [linea(rayos(120, 42, 26, 36, [-150, -120, -60, -30]), 4.5)] },
+  ],
+};
+
+// Piezas que van con su propio transform (mano, tren, humo).
+const manoGrupo: Grupo = { tr: 'translate(114 54) rotate(-22)', p: mano };
+const tren: Grupo[] = [
+  { p: [
+    { d: rr(4, 118, 52, 34, 11), f: N },
+    linea('M14 124H44', 3, '#5b5454'),
+    { d: rr(18, 92, 14, 28, 2), f: N }, { d: rr(14, 86, 22, 8, 2), f: N },
+    { d: rr(46, 98, 30, 54, 3), f: N },
+    { d: rr(52, 106, 18, 16, 2), f: Y, sombra: false, trazo: 3 },
+    { d: rr(4, 146, 72, 8, 2), f: Y, sombra: false, trazo: 3 },
+    { d: 'M2 154L-6 166H10Z', f: N, sombra: false, trazo: 3 },
+  ] },
+  ...[[84, 'tri'], [128, 'cir'], [172, 'cua']].map(([x, forma]): Grupo => {
+    const x0 = x as number;
+    const figura = forma === 'tri' ? `M${x0 + 18} ${116}L${x0 + 29} ${136}H${x0 + 7}Z` : forma === 'cir' ? ci(x0 + 18, 127, 10) : rr(x0 + 8, 117, 20, 20, 1);
+    return { p: [
+      { d: rr(x0, 104, 40, 46, 3), f: C },
+      semi(rr(x0 + 28, 107, 10, 40, 2)),
+      { d: figura, f: I, sombra: false, trazo: 0 },
+      linea(`M${x0 - 6} 140H${x0}`, 5),
+    ] };
+  }),
+  rueda(20, 160, 10), rueda(44, 160, 10), rueda(66, 162, 8),
+  ...[84, 128, 172].flatMap((x) => [rueda(x + 10, 162, 8), rueda(x + 30, 162, 8)]),
+];
+const humo: Grupo[] = [[26, 70, 9], [40, 54, 12], [58, 36, 15]].map(([x, y, r], k) => ({ c: 'u4-bocanada', st: `--d:${k}`, p: [{ d: ci(x, y, r), f: C }, semi(ci(x + r * 0.35, y + r * 0.2, r * 0.6))] }));
+
+const escena = escenas[numero] ?? [];
+// Keyframes del inorden: el nodo k se enciende en su turno y queda encendido hasta el final de la vuelta.
+const inorden = numero === 6 ? Array.from({ length: 7 }, (_, k) => {
+  const a = 6 + k * 11;
+  return `@keyframes u6-v${k}{0%,${a}%{opacity:0;transform:scale(.6)}${a + 3}%{opacity:1;transform:scale(1.12)}${a + 6}%,90%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}`;
+}).join('') : '';
 ---
 {externo ? (
   esVideo
     ? <video class="ilu ilu-archivo" src={url(`/ilustraciones/${externo}`)} autoplay muted loop playsinline aria-hidden="true"></video>
     : <img class="ilu ilu-archivo" src={url(`/ilustraciones/${externo}`)} alt="" />
 ) : (
-  <svg class={`ilu ilu-u${numero}`} viewBox="0 0 240 200" aria-hidden="true" fill="none" stroke={T} stroke-width="4"
-    stroke-linejoin="round" stroke-linecap="round">
-    {numero === 0 && (
-      <g>
-        {/* Repaso: la memoria como una grilla de bytes y un puntero que señala uno. */}
-        {[0, 1, 2, 3].map((c) => [0, 1, 2].map((f) => (
-          <rect x={58 + c * 34} y={70 + f * 34} width="28" height="28" rx="4" fill={c === 2 && f === 1 ? '#ffb703' : '#fff'} />
-        )))}
-        <g class="ilu-flota">
-          <path d="M40 30 L118 92 L104 96 L114 118 L104 122 L94 100 L82 108 Z" fill="#fff" />
-          <circle cx="56" cy="40" r="2.5" fill={T} stroke="none" />
-          <circle cx="66" cy="48" r="2.5" fill={T} stroke="none" />
-        </g>
-        <text x="152" y="52" font-size="24" font-weight="800" fill={T} stroke="none" font-family="Geist Variable, sans-serif">&amp;x</text>
-      </g>
-    )}
-    {numero === 1 && (
-      <g>
-        {/* TDA: una caja cerrada que solo se maneja con sus botones (las primitivas). */}
-        <path d="M60 64 L96 40 L196 40 L160 64 Z" fill="#fff" />
-        <path d="M160 64 L196 40 L196 144 L160 168 Z" fill="#cfd8ff" />
-        <rect x="60" y="64" width="100" height="104" fill="#fff" />
-        <circle cx="90" cy="94" r="6" fill={T} stroke="none" />
-        <circle cx="130" cy="94" r="6" fill={T} stroke="none" />
-        <path d="M98 114 Q110 122 122 114" />
-        <circle class="ilu-boton b1" cx="82" cy="146" r="9" fill="#ffe14d" />
-        <circle class="ilu-boton b2" cx="110" cy="146" r="9" fill="#ff6f9c" />
-        <circle class="ilu-boton b3" cx="138" cy="146" r="9" fill="#2fa83a" />
-      </g>
-    )}
-    {numero === 2 && (
-      <g>
-        {/* Pila: platos en un dispensador con resorte; el de arriba sube y baja. */}
-        <path d="M58 120 L58 180 L182 180 L182 120" fill="#fff" />
-        <path d="M72 150 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8" stroke-width="3" />
-        <circle cx="96" cy="166" r="4" fill={T} stroke="none" />
-        <circle cx="144" cy="166" r="4" fill={T} stroke="none" />
-        {[0, 1, 2].map((k) => <rect x="62" y={104 - k * 15} width="116" height="11" rx="5.5" fill={k % 2 ? '#ff6f9c' : '#fff'} />)}
-        <g class="ilu-sube"><rect x="62" y="56" width="116" height="11" rx="5.5" fill="#e8264b" /></g>
-        <path d="M200 74 L200 40 M190 50 L200 40 L210 50" stroke="#fff" stroke-width="5" />
-        <path d="M200 74 L200 40 M190 50 L200 40 L210 50" />
-      </g>
-    )}
-    {numero === 3 && (
-      <g>
-        {/* Cola: personajes en fila; el primero sale por el frente. */}
-        {[0, 1, 2, 3].map((k) => (
-          <g class="ilu-salta" style={`animation-delay:${(3 - k) * 120}ms`}>
-            <rect x={22 + k * 46} y={108 - k * 4} width="38" height={60 + k * 4} rx="16" fill={['#fff', '#ffe14d', '#ff6f9c', '#fff'][k]} />
-            <circle cx={34 + k * 46} cy={128 - k * 4} r="3.5" fill={T} stroke="none" />
-            <circle cx={48 + k * 46} cy={128 - k * 4} r="3.5" fill={T} stroke="none" />
-          </g>
-        ))}
-        <path d="M14 178 L226 178" />
-        <path d="M200 70 L228 70 M218 60 L228 70 L218 80" stroke="#fff" stroke-width="5" />
-      </g>
-    )}
-    {numero === 4 && (
-      <g>
-        {/* Lista: vagones enganchados; el último apunta a NULL. */}
-        <g class="ilu-tren">
-          {[0, 1, 2].map((k) => (
-            <g>
-              <rect x={14 + k * 72} y="86" width="56" height="50" rx="6" fill={['#fff', '#ffe14d', '#fff'][k]} />
-              <text x={42 + k * 72} y="119" text-anchor="middle" font-size="20" font-weight="800" fill={T} stroke="none"
-                font-family="Geist Variable, sans-serif">{[3, 7, 9][k]}</text>
-              {[0, 1].map((r) => (
-                <g class="ilu-rueda" style={`transform-origin:${28 + k * 72 + r * 28}px 142px`}>
-                  <circle cx={28 + k * 72 + r * 28} cy="142" r="9" fill={T} />
-                  <path d={`M${28 + k * 72 + r * 28 - 6} 142 h12`} stroke="#fff" stroke-width="2.5" />
-                </g>
-              ))}
-              {k < 2 && <path d={`M${70 + k * 72} 111 h16`} stroke-width="5" />}
-            </g>
+  <svg class={`ilu ilu-u${numero}`} viewBox="0 0 240 200" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+    {inorden && <style set:html={inorden} />}
+    {escena.map((g) => {
+      const grupos = g.c === 'u0-mano' ? [manoGrupo] : g.c === 'u4-tren' ? tren : g.c === 'u4-humo' ? humo : [g];
+      const envoltorio = g.c === 'u0-mano' || g.c === 'u4-tren' || g.c === 'u4-humo';
+      const pintar = (gr: Grupo) => (
+        <g class={gr.c} style={gr.tr ? `transform-box:view-box;${gr.st ?? ''}` : gr.st} transform={gr.tr}>
+          {gr.p.map((p) => p.t ? (
+            <text x={p.x} y={p.y} text-anchor="middle" font-size={p.tam} font-weight="800" fill={I}
+              font-family="Geist Variable, Geist, sans-serif" letter-spacing="-0.5">{p.t}</text>
+          ) : p.linea ? (
+            <path d={p.d} fill="none" stroke={p.color ?? I} stroke-width={p.trazo ?? 4} />
+          ) : (
+            <>
+              {p.sombra !== false && p.f !== 'none' && <path d={p.d} transform="translate(3.5 3.5)" fill={I} stroke={I} stroke-width={p.trazo ?? 4} />}
+              <path d={p.d} fill={p.f} stroke={p.trazo === 0 ? 'none' : (p.color ?? I)} stroke-width={p.trazo ?? 4} />
+            </>
           ))}
-          <path d="M230 111 h-8 M222 96 v30" stroke-width="5" />
         </g>
-        <path d="M6 156 L234 156" stroke-width="3" />
-      </g>
-    )}
-    {numero === 5 && (
-      <g>
-        {/* Recursividad: mamushkas, cada una contiene una más chica, hasta el caso base. */}
-        {[0, 1, 2, 3].map((k) => {
-          const e = 1 - k * 0.2;
-          const cx = 46 + [0, 62, 112, 150][k];
-          const base = 174;
-          return (
-            <g class="ilu-salta" style={`animation-delay:${k * 160}ms`}>
-              <path d={`M${cx - 30 * e} ${base} Q${cx - 34 * e} ${base - 70 * e} ${cx} ${base - 112 * e} Q${cx + 34 * e} ${base - 70 * e} ${cx + 30 * e} ${base} Z`}
-                fill={['#e8264b', '#f37021', '#ffb703', '#ff6f9c'][k]} />
-              <circle cx={cx} cy={base - 76 * e} r={17 * e} fill="#fff" />
-              <circle cx={cx - 6 * e} cy={base - 78 * e} r={2.5} fill={T} stroke="none" />
-              <circle cx={cx + 6 * e} cy={base - 78 * e} r={2.5} fill={T} stroke="none" />
-            </g>
-          );
-        })}
-      </g>
-    )}
-    {numero === 6 && (
-      <g>
-        {/* Árbol binario de búsqueda: los nodos se encienden en orden (inorden). */}
-        <path d="M120 40 L70 92 M120 40 L170 92 M70 92 L44 146 M70 92 L98 146 M170 92 L198 146" stroke-width="5" />
-        {[
-          { x: 44, y: 146, v: 10, o: 0 }, { x: 70, y: 92, v: 25, o: 1 }, { x: 98, y: 146, v: 30, o: 2 },
-          { x: 120, y: 40, v: 50, o: 3 }, { x: 170, y: 92, v: 75, o: 4 }, { x: 198, y: 146, v: 90, o: 5 },
-        ].map((n) => (
-          <g>
-            <circle class="ilu-nodo" style={`animation-delay:${n.o * 400}ms`} cx={n.x} cy={n.y} r="19" fill="#fff" />
-            <text x={n.x} y={n.y + 6} text-anchor="middle" font-size="16" font-weight="800" fill={T} stroke="none"
-              font-family="Geist Variable, sans-serif">{n.v}</text>
-          </g>
-        ))}
-        <path d="M100 186 L140 186" stroke-width="5" />
-        <path d="M120 186 L120 166" stroke-width="5" />
-      </g>
-    )}
+      );
+      return envoltorio ? <g class={g.c}>{grupos.map(pintar)}</g> : pintar(g);
+    })}
   </svg>
 )}
 
 <style>
   .ilu { display: block; width: 100%; height: 100%; max-height: 100%; object-fit: contain; overflow: visible; }
   .ilu-archivo { border-radius: 2px; }
-  .ilu :global(.ilu-flota) { animation: flota 2.4s ease-in-out infinite; }
-  .ilu :global(.ilu-sube) { animation: sube 2.2s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
-  .ilu :global(.ilu-salta) { transform-box: fill-box; transform-origin: 50% 100%; animation: salta 1.6s ease-in-out infinite; }
-  .ilu :global(.ilu-tren) { animation: tren 3s ease-in-out infinite; }
-  .ilu :global(.ilu-rueda) { animation: rueda 1.2s linear infinite; }
-  .ilu :global(.ilu-boton) { animation: boton 2.4s ease-in-out infinite; }
-  .ilu :global(.b2) { animation-delay: 0.8s; }
-  .ilu :global(.b3) { animation-delay: 1.6s; }
-  .ilu :global(.ilu-nodo) { animation: nodo 2.4s steps(1) infinite; }
-  @keyframes flota { 50% { transform: translate(6px, 5px); } }
-  @keyframes sube { 0%, 20% { transform: translateY(0); } 45%, 60% { transform: translateY(-26px); } 85%, 100% { transform: translateY(0); } }
-  @keyframes salta { 0%, 60%, 100% { transform: translateY(0) scaleY(1); } 70% { transform: translateY(0) scaleY(0.92); } 82% { transform: translateY(-10px) scaleY(1.04); } }
-  @keyframes tren { 50% { transform: translateX(-6px); } }
-  @keyframes rueda { to { transform: rotate(360deg); } }
-  @keyframes boton { 0%, 30%, 100% { transform: none; } 12% { transform: translateY(3px); } }
-  @keyframes nodo { 0% { fill: #ffe14d; } 16% { fill: #fff; } }
+  .ilu :global(g) { transform-box: fill-box; }
+  .ilu :global(*) { animation-play-state: var(--ilu-juego, running); }
+
+  /* Marcas de impacto: aparecen de golpe, como en una viñeta. */
+  @keyframes golpe { 0%, 8% { opacity: 0; transform: scale(0.7); } 14%, 40% { opacity: 1; transform: scale(1); } 52%, 100% { opacity: 0; transform: scale(1.08); } }
+
+  /* U0: el dedo toca la celda, la celda se hunde y salta la marca. */
+  .ilu :global(.u0-mano) { animation: u0-mano 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .ilu :global(.u0-tecla) { transform-origin: 50% 50%; animation: u0-tecla 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .ilu :global(.u0-rayos) { transform-origin: 50% 100%; animation: u0-rayos 2.4s steps(1) infinite; }
+  @keyframes u0-mano { 0%, 100% { transform: translate(10px, 14px); } 38%, 52% { transform: translate(0, 0); } }
+  @keyframes u0-tecla { 0%, 36%, 62%, 100% { transform: none; } 42%, 54% { transform: translate(2px, 2px) scale(0.96); } }
+  @keyframes u0-rayos { 0%, 40% { opacity: 0; } 41%, 70% { opacity: 1; } 71% { opacity: 0; } }
+
+  /* U1: la onda corre en la pantalla, los botones se aprietan en orden, el candado se sacude. */
+  .ilu :global(.u1-pantalla path) { animation: u1-onda 1.4s linear infinite; }
+  .ilu :global(.u1-boton) { animation: u1-boton 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .ilu :global(.u1-boton.b2) { animation-delay: 0.4s; }
+  .ilu :global(.u1-boton.b3) { animation-delay: 0.8s; }
+  .ilu :global(.u1-candado) { transform-origin: 50% 0; animation: u1-candado 2.4s ease-in-out infinite; }
+  .ilu :global(.u1-rayos) { transform-origin: 50% 100%; animation: golpe 2.4s steps(1) infinite; }
+  @keyframes u1-onda { to { transform: translateX(-40px); } }
+  @keyframes u1-boton { 0%, 20%, 100% { transform: none; } 6%, 12% { transform: translate(3px, 3px); } }
+  @keyframes u1-candado { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(-9deg); } 70% { transform: rotate(6deg); } 78% { transform: rotate(-3deg); } 86% { transform: rotate(0); } }
+
+  /* U2: el resorte se comprime y el plato de arriba sale disparado y vuelve al tope. */
+  .ilu :global(.u2-resorte) { transform-origin: 50% 100%; animation: u2-resorte 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .ilu :global(.u2-platos) { animation: u2-platos 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .ilu :global(.u2-vuela) { transform-origin: 50% 50%; animation: u2-vuela 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .ilu :global(.u2-flecha) { animation: u2-flecha 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .ilu :global(.u2-rayos) { animation: golpe 2.4s steps(1) infinite; animation-delay: 0.6s; }
+  @keyframes u2-resorte { 0%, 100% { transform: scaleY(1); } 30%, 38% { transform: scaleY(0.62); } 46% { transform: scaleY(1.08); } 56% { transform: scaleY(1); } }
+  @keyframes u2-platos { 0%, 100% { transform: translateY(0); } 30%, 38% { transform: translateY(18px); } 46% { transform: translateY(-4px); } 56% { transform: translateY(0); } }
+  @keyframes u2-vuela { 0%, 100% { transform: translateY(22px) rotate(0); } 30%, 38% { transform: translateY(40px) rotate(0); } 52% { transform: translateY(-8px) rotate(-14deg); } 66% { transform: translateY(-2px) rotate(-10deg); } 86% { transform: translateY(22px) rotate(0); } }
+  @keyframes u2-flecha { 0%, 40%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+  /* U3: las fichas avanzan en orden de llegada, una detrás de otra; la flecha empuja. */
+  .ilu :global(.u3-peon) { transform-origin: 50% 100%; animation: u3-peon 2s cubic-bezier(0.77, 0, 0.175, 1) infinite; animation-delay: calc(var(--d) * 0.14s); }
+  .ilu :global(.u3-flecha) { animation: u3-flecha 2s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .ilu :global(.u3-rayos) { transform-origin: 100% 100%; animation: golpe 2s steps(1) infinite; }
+  @keyframes u3-peon { 0%, 50%, 100% { transform: translate(0, 0) scale(1, 1); } 10% { transform: translate(0, 0) scale(1.06, 0.92); } 24% { transform: translate(5px, -16px) scale(0.96, 1.05); } 38% { transform: translate(8px, 0) scale(1.04, 0.95); } }
+  @keyframes u3-flecha { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(9px); } }
+
+  /* U4: el tren avanza (los durmientes corren hacia atrás), las ruedas giran y sale humo. */
+  .ilu :global(.u4-durmientes) { animation: u4-durmientes 0.5s linear infinite; }
+  .ilu :global(.u4-rueda) { transform-origin: 50% 50%; animation: u4-rueda 0.7s linear infinite; }
+  .ilu :global(.u4-tren) { animation: u4-tren 0.35s steps(2) infinite; }
+  .ilu :global(.u4-bocanada) { transform-origin: 50% 50%; animation: u4-humo 1.8s ease-out infinite; animation-delay: calc(var(--d) * -0.6s); }
+  .ilu :global(.u4-rayos) { transform-origin: 50% 50%; animation: golpe 1.8s steps(1) infinite; }
+  @keyframes u4-durmientes { to { transform: translateX(-14px); } }
+  @keyframes u4-rueda { to { transform: rotate(360deg); } }
+  @keyframes u4-tren { 50% { transform: translateY(-1.5px); } }
+  @keyframes u4-humo { 0% { opacity: 0; transform: translate(-6px, 18px) scale(0.5); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -12px) scale(1.15); } }
+
+  /* U5: cada muñeca salta después de la que la contiene, como las llamadas recursivas. */
+  .ilu :global(.u5-m) { transform-origin: 50% 100%; animation: u5-m 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite; animation-delay: calc(var(--d) * 0.22s); }
+  .ilu :global(.u5-rayos) { transform-origin: 50% 100%; animation: golpe 2.4s steps(1) infinite; }
+  @keyframes u5-m { 0%, 44%, 100% { transform: translateY(0) scale(1, 1); } 8% { transform: translateY(0) scale(1.05, 0.93); } 22% { transform: translateY(-14px) scale(0.97, 1.04); } 34% { transform: translateY(0) scale(1.04, 0.96); } }
+
+  /* U6: el recorrido inorden enciende los nodos de a uno (keyframes por nodo, en el SVG). */
+  .ilu :global(.u6-visita) { opacity: 0; transform-origin: 50% 50%; animation-duration: 6s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); animation-iteration-count: infinite; }
+  .ilu :global(.u6-rayos) { transform-origin: 50% 100%; animation: golpe 6s steps(1) infinite; animation-delay: 5s; }
+
   @media (prefers-reduced-motion: reduce) {
     .ilu :global(*) { animation: none !important; }
+    .ilu :global(.u6-visita) { opacity: 0; }
   }
 </style>

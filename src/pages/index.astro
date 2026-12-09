@@ -220,6 +220,9 @@ const transversales = (await getCollection('temas')).sort((a, b) => a.data.orden
       requestAnimationFrame(animar);
     }
     new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; }).observe(pista);
+    // Las ilustraciones de los afiches fuera de pantalla (incluidas las copias del loop) quedan en pausa.
+    const enPantalla = new IntersectionObserver((es) => es.forEach((e) => (e.target as HTMLElement).style.setProperty('--ilu-juego', e.isIntersecting ? 'running' : 'paused')), { root: pista, rootMargin: '0px 200px' });
+    items.forEach((it) => enPantalla.observe(it));
     requestAnimationFrame(animar);
     // Arranca centrado en la Pila (U2) de la vuelta del medio, la primera estructura de la materia.
     const inicial = () => {
