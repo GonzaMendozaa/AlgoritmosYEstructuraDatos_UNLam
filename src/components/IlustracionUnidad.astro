@@ -1,0 +1,165 @@
+---
+// Ilustración de cada afiche (tema Póster): dibujos planos con contorno negro y una animación corta.
+// Si en public/ilustraciones/ hay un archivo u<N>.webm, u<N>.mp4, u<N>.webp o u<N>.png, se usa ese en su lugar
+// (así se pueden poner ilustraciones animadas hechas aparte sin tocar el código).
+import fs from 'node:fs';
+import path from 'node:path';
+import { url } from '../lib/url';
+
+interface Props { numero: number }
+const { numero } = Astro.props;
+const carpeta = path.join(process.cwd(), 'public', 'ilustraciones');
+const externo = ['webm', 'mp4', 'webp', 'png']
+  .map((ext) => `u${numero}.${ext}`)
+  .find((f) => fs.existsSync(path.join(carpeta, f)));
+const esVideo = externo && /\.(webm|mp4)$/.test(externo);
+const T = '#1d1a1a';
+---
+{externo ? (
+  esVideo
+    ? <video class="ilu ilu-archivo" src={url(`/ilustraciones/${externo}`)} autoplay muted loop playsinline aria-hidden="true"></video>
+    : <img class="ilu ilu-archivo" src={url(`/ilustraciones/${externo}`)} alt="" />
+) : (
+  <svg class={`ilu ilu-u${numero}`} viewBox="0 0 240 200" aria-hidden="true" fill="none" stroke={T} stroke-width="4"
+    stroke-linejoin="round" stroke-linecap="round">
+    {numero === 0 && (
+      <g>
+        {/* Repaso: la memoria como una grilla de bytes y un puntero que señala uno. */}
+        {[0, 1, 2, 3].map((c) => [0, 1, 2].map((f) => (
+          <rect x={58 + c * 34} y={70 + f * 34} width="28" height="28" rx="4" fill={c === 2 && f === 1 ? '#ffb703' : '#fff'} />
+        )))}
+        <g class="ilu-flota">
+          <path d="M40 30 L118 92 L104 96 L114 118 L104 122 L94 100 L82 108 Z" fill="#fff" />
+          <circle cx="56" cy="40" r="2.5" fill={T} stroke="none" />
+          <circle cx="66" cy="48" r="2.5" fill={T} stroke="none" />
+        </g>
+        <text x="152" y="52" font-size="24" font-weight="800" fill={T} stroke="none" font-family="Geist Variable, sans-serif">&amp;x</text>
+      </g>
+    )}
+    {numero === 1 && (
+      <g>
+        {/* TDA: una caja cerrada que solo se maneja con sus botones (las primitivas). */}
+        <path d="M60 64 L96 40 L196 40 L160 64 Z" fill="#fff" />
+        <path d="M160 64 L196 40 L196 144 L160 168 Z" fill="#cfd8ff" />
+        <rect x="60" y="64" width="100" height="104" fill="#fff" />
+        <circle cx="90" cy="94" r="6" fill={T} stroke="none" />
+        <circle cx="130" cy="94" r="6" fill={T} stroke="none" />
+        <path d="M98 114 Q110 122 122 114" />
+        <circle class="ilu-boton b1" cx="82" cy="146" r="9" fill="#ffe14d" />
+        <circle class="ilu-boton b2" cx="110" cy="146" r="9" fill="#ff6f9c" />
+        <circle class="ilu-boton b3" cx="138" cy="146" r="9" fill="#2fa83a" />
+      </g>
+    )}
+    {numero === 2 && (
+      <g>
+        {/* Pila: platos en un dispensador con resorte; el de arriba sube y baja. */}
+        <path d="M58 120 L58 180 L182 180 L182 120" fill="#fff" />
+        <path d="M72 150 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8" stroke-width="3" />
+        <circle cx="96" cy="166" r="4" fill={T} stroke="none" />
+        <circle cx="144" cy="166" r="4" fill={T} stroke="none" />
+        {[0, 1, 2].map((k) => <rect x="62" y={104 - k * 15} width="116" height="11" rx="5.5" fill={k % 2 ? '#ff6f9c' : '#fff'} />)}
+        <g class="ilu-sube"><rect x="62" y="56" width="116" height="11" rx="5.5" fill="#e8264b" /></g>
+        <path d="M200 74 L200 40 M190 50 L200 40 L210 50" stroke="#fff" stroke-width="5" />
+        <path d="M200 74 L200 40 M190 50 L200 40 L210 50" />
+      </g>
+    )}
+    {numero === 3 && (
+      <g>
+        {/* Cola: personajes en fila; el primero sale por el frente. */}
+        {[0, 1, 2, 3].map((k) => (
+          <g class="ilu-salta" style={`animation-delay:${(3 - k) * 120}ms`}>
+            <rect x={22 + k * 46} y={108 - k * 4} width="38" height={60 + k * 4} rx="16" fill={['#fff', '#ffe14d', '#ff6f9c', '#fff'][k]} />
+            <circle cx={34 + k * 46} cy={128 - k * 4} r="3.5" fill={T} stroke="none" />
+            <circle cx={48 + k * 46} cy={128 - k * 4} r="3.5" fill={T} stroke="none" />
+          </g>
+        ))}
+        <path d="M14 178 L226 178" />
+        <path d="M200 70 L228 70 M218 60 L228 70 L218 80" stroke="#fff" stroke-width="5" />
+      </g>
+    )}
+    {numero === 4 && (
+      <g>
+        {/* Lista: vagones enganchados; el último apunta a NULL. */}
+        <g class="ilu-tren">
+          {[0, 1, 2].map((k) => (
+            <g>
+              <rect x={14 + k * 72} y="86" width="56" height="50" rx="6" fill={['#fff', '#ffe14d', '#fff'][k]} />
+              <text x={42 + k * 72} y="119" text-anchor="middle" font-size="20" font-weight="800" fill={T} stroke="none"
+                font-family="Geist Variable, sans-serif">{[3, 7, 9][k]}</text>
+              {[0, 1].map((r) => (
+                <g class="ilu-rueda" style={`transform-origin:${28 + k * 72 + r * 28}px 142px`}>
+                  <circle cx={28 + k * 72 + r * 28} cy="142" r="9" fill={T} />
+                  <path d={`M${28 + k * 72 + r * 28 - 6} 142 h12`} stroke="#fff" stroke-width="2.5" />
+                </g>
+              ))}
+              {k < 2 && <path d={`M${70 + k * 72} 111 h16`} stroke-width="5" />}
+            </g>
+          ))}
+          <path d="M230 111 h-8 M222 96 v30" stroke-width="5" />
+        </g>
+        <path d="M6 156 L234 156" stroke-width="3" />
+      </g>
+    )}
+    {numero === 5 && (
+      <g>
+        {/* Recursividad: mamushkas, cada una contiene una más chica, hasta el caso base. */}
+        {[0, 1, 2, 3].map((k) => {
+          const e = 1 - k * 0.2;
+          const cx = 46 + [0, 62, 112, 150][k];
+          const base = 174;
+          return (
+            <g class="ilu-salta" style={`animation-delay:${k * 160}ms`}>
+              <path d={`M${cx - 30 * e} ${base} Q${cx - 34 * e} ${base - 70 * e} ${cx} ${base - 112 * e} Q${cx + 34 * e} ${base - 70 * e} ${cx + 30 * e} ${base} Z`}
+                fill={['#e8264b', '#f37021', '#ffb703', '#ff6f9c'][k]} />
+              <circle cx={cx} cy={base - 76 * e} r={17 * e} fill="#fff" />
+              <circle cx={cx - 6 * e} cy={base - 78 * e} r={2.5} fill={T} stroke="none" />
+              <circle cx={cx + 6 * e} cy={base - 78 * e} r={2.5} fill={T} stroke="none" />
+            </g>
+          );
+        })}
+      </g>
+    )}
+    {numero === 6 && (
+      <g>
+        {/* Árbol binario de búsqueda: los nodos se encienden en orden (inorden). */}
+        <path d="M120 40 L70 92 M120 40 L170 92 M70 92 L44 146 M70 92 L98 146 M170 92 L198 146" stroke-width="5" />
+        {[
+          { x: 44, y: 146, v: 10, o: 0 }, { x: 70, y: 92, v: 25, o: 1 }, { x: 98, y: 146, v: 30, o: 2 },
+          { x: 120, y: 40, v: 50, o: 3 }, { x: 170, y: 92, v: 75, o: 4 }, { x: 198, y: 146, v: 90, o: 5 },
+        ].map((n) => (
+          <g>
+            <circle class="ilu-nodo" style={`animation-delay:${n.o * 400}ms`} cx={n.x} cy={n.y} r="19" fill="#fff" />
+            <text x={n.x} y={n.y + 6} text-anchor="middle" font-size="16" font-weight="800" fill={T} stroke="none"
+              font-family="Geist Variable, sans-serif">{n.v}</text>
+          </g>
+        ))}
+        <path d="M100 186 L140 186" stroke-width="5" />
+        <path d="M120 186 L120 166" stroke-width="5" />
+      </g>
+    )}
+  </svg>
+)}
+
+<style>
+  .ilu { display: block; width: 100%; height: 100%; max-height: 100%; object-fit: contain; overflow: visible; }
+  .ilu-archivo { border-radius: 2px; }
+  .ilu :global(.ilu-flota) { animation: flota 2.4s ease-in-out infinite; }
+  .ilu :global(.ilu-sube) { animation: sube 2.2s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+  .ilu :global(.ilu-salta) { transform-box: fill-box; transform-origin: 50% 100%; animation: salta 1.6s ease-in-out infinite; }
+  .ilu :global(.ilu-tren) { animation: tren 3s ease-in-out infinite; }
+  .ilu :global(.ilu-rueda) { animation: rueda 1.2s linear infinite; }
+  .ilu :global(.ilu-boton) { animation: boton 2.4s ease-in-out infinite; }
+  .ilu :global(.b2) { animation-delay: 0.8s; }
+  .ilu :global(.b3) { animation-delay: 1.6s; }
+  .ilu :global(.ilu-nodo) { animation: nodo 2.4s steps(1) infinite; }
+  @keyframes flota { 50% { transform: translate(6px, 5px); } }
+  @keyframes sube { 0%, 20% { transform: translateY(0); } 45%, 60% { transform: translateY(-26px); } 85%, 100% { transform: translateY(0); } }
+  @keyframes salta { 0%, 60%, 100% { transform: translateY(0) scaleY(1); } 70% { transform: translateY(0) scaleY(0.92); } 82% { transform: translateY(-10px) scaleY(1.04); } }
+  @keyframes tren { 50% { transform: translateX(-6px); } }
+  @keyframes rueda { to { transform: rotate(360deg); } }
+  @keyframes boton { 0%, 30%, 100% { transform: none; } 12% { transform: translateY(3px); } }
+  @keyframes nodo { 0% { fill: #ffe14d; } 16% { fill: #fff; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ilu :global(*) { animation: none !important; }
+  }
+</style>

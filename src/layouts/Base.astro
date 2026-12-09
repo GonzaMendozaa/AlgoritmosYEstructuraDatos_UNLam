@@ -28,7 +28,9 @@ const nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{titulo} · AEyD 3640</title>
  <script is:inline>
-      try { var t = localStorage.getItem('aeyd3640:tema'); if (t === 'oscuro' || t === 'poster') document.documentElement.dataset.tema = t; } catch (e) {}
+      var t = 'poster';
+      try { t = localStorage.getItem('aeyd3640:tema') || 'poster'; } catch (e) {}
+      if (t === 'oscuro' || t === 'poster') document.documentElement.dataset.tema = t;
     </script>
     <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
     <meta name="description" content="Algoritmos y Estructura de Datos (3640, UNLaM): teoría, visualizadores, ejercicios con solución en C y compilador en el navegador." />

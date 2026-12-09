@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { url } from '../../lib/url';
 import NavModulos from '../../components/NavModulos.astro';
 import { colorUnidad, estiloAfiche } from '../../lib/colores';
+import Afiche from '../../components/Afiche.astro';
 
 export async function getStaticPaths() {
   const unidades = await getCollection('unidades');
@@ -16,8 +17,52 @@ const todas = (await getCollection('unidades')).sort((a, b) => a.data.numero - b
 const i = todas.findIndex((u) => u.id === unidad.id);
 const anterior = todas[i - 1];
 const siguiente = todas[i + 1];
+const todosEjercicios = await getCollection('ejercicios');
+const cuantos = (n: number) => todosEjercicios.filter((e) => e.data.unidad === n).length;
+const color = colorUnidad(unidad.data.numero);
 ---
 <Base titulo={unidad.data.titulo} seccion="unidades">
+  <section class="franja solo-poster" aria-label="Presentación de la unidad">
+    <div class="carril">
+      <div class="panel p-afiche">
+        <Afiche numero={unidad.data.numero} corto={unidad.data.corto} semanas={unidad.data.semanas} ejercicios={ejercicios.length} id={unidad.id} />
+      </div>
+      <div class="panel p-texto afiche-papel" style={estiloAfiche(color)}>
+        <div class="p-texto-cuerpo">
+          <h2>{unidad.data.titulo}</h2>
+          <p class="p-sub">{unidad.data.numero === 0 ? 'Repaso' : `Unidad ${unidad.data.numero}`} · semanas {unidad.data.semanas}</p>
+          <p class="p-resumen">{unidad.data.resumen}</p>
+          <svg class="p-raya" viewBox="0 0 260 12" aria-hidden="true"><path d="M2 6 H140 l6 -4 l6 8 l6 -4 H258" /></svg>
+          <dl class="p-datos">
+            <div><dt>Ejercicios</dt><dd>{ejercicios.length} de la guía, resueltos en C</dd></div>
+            <div><dt>Secciones</dt><dd>{unidad.data.secciones.length} de teoría</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="panel p-indice">
+        <p class="p-rotulo">Contenido</p>
+        <ol>
+          {unidad.data.secciones.map((s) => <li><a href={`#${s.id}`}>{s.titulo}</a></li>)}
+        </ol>
+        <a class="boton primario" href={url(`/ejercicios/?unidad=${unidad.data.numero}`)}>Ejercicios de la unidad →</a>
+      </div>
+      {siguiente ? (
+        <a class="panel p-siguiente" href={url(`/unidades/${siguiente.id}/`)}>
+          <span class="p-mini"><Afiche numero={siguiente.data.numero} corto={siguiente.data.corto} semanas={siguiente.data.semanas} ejercicios={cuantos(siguiente.data.numero)} id={siguiente.id} /></span>
+          <span class="p-sig-titulo">{siguiente.data.corto.toLowerCase()}</span>
+          <span class="p-sig-sub">siguiente unidad</span>
+        </a>
+      ) : (
+        <a class="panel p-siguiente" href={url('/temas/')}>
+          <span class="p-sig-titulo">temas transversales</span>
+          <span class="p-sig-sub">punteros, memoria, archivos y más →</span>
+        </a>
+      )}
+    </div>
+    <p class="franja-pista">deslizá para ver más <span aria-hidden="true">&gt;&gt;&gt;</span></p>
+    <a class="franja-abajo" href="#teoria">la teoría sigue abajo ↓</a>
+  </section>
+  <span id="teoria" class="ancla-teoria"></span>
   <NavModulos unidad={unidad.data.numero} actual="teoria" />
   <div class="disposicion" data-unidad={unidad.id}>
     <aside class="indice">
@@ -35,7 +80,7 @@ const siguiente = todas[i + 1];
     </aside>
     <article class="cuerpo">
       <p class="miga"><a href={url('/unidades/')}>Unidades</a> / {unidad.data.corto}</p>
-      <header class="cabecera afiche-papel" style={estiloAfiche(colorUnidad(unidad.data.numero))}>
+      <header class="cabecera afiche-papel con-franja" style={estiloAfiche(colorUnidad(unidad.data.numero))}>
         <span class="etiqueta">{unidad.data.numero === 0 ? 'Repaso' : `Unidad ${unidad.data.numero}`} · Semanas {unidad.data.semanas}</span>
         <h1>{unidad.data.titulo}</h1>
       </header>
@@ -53,6 +98,11 @@ const siguiente = todas[i + 1];
 
 <script>
   import { leidas, marcarLeida } from '../../lib/progreso';
+  import { ruedaHorizontal } from '../../lib/ruedaHorizontal';
+  const carril = document.querySelector<HTMLElement>('.franja .carril');
+  if (carril) {
+    ruedaHorizontal(carril);
+  }
   const raiz = document.querySelector<HTMLElement>('.disposicion')!;
   const unidad = raiz.dataset.unidad!;
   const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('.indice a[data-seccion]')];
@@ -101,6 +151,55 @@ const siguiente = todas[i + 1];
   .indice a.leida::after { content: ' ✓'; }
   .cuerpo { max-width: 860px; }
   .cuerpo :global(h2) { scroll-margin-top: 5rem; }
+  .ancla-teoria { display: block; scroll-margin-top: 5rem; }
+  .franja { width: 100vw; margin: -2.5rem 0 2rem calc(50% - 50vw); position: relative; }
+  .carril { display: flex; height: calc(100svh - 64px); min-height: 520px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .carril::-webkit-scrollbar { display: none; }
+  .panel { flex: none; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; }
+  .p-afiche { width: max(40vw, calc((100svh - 64px) * 0.62)); background: linear-gradient(90deg, #fbf9f7, #f1ece8); padding: 6vh 4vw; }
+  .p-afiche :global(.afiche) { width: min(100%, calc((100svh - 64px - 12vh) * 300 / 430)); box-shadow: 0 30px 50px -30px rgba(61, 52, 52, 0.5); }
+  .p-texto { width: max(40vw, 420px); background: var(--afiche); color: var(--afiche-tinta); text-align: center; padding: 6vh 4vw; }
+  .p-texto-cuerpo { position: relative; z-index: 3; max-width: 30rem; }
+  .p-texto h2 { color: inherit; font-size: clamp(2.6rem, 5vw, 4.6rem); line-height: 0.95; margin: 0 0 0.8rem; letter-spacing: -0.05em; }
+  .p-texto h2::before { display: none; }
+  .p-sub { text-transform: uppercase; letter-spacing: 0.08em; font-size: 1rem; margin: 0 0 2rem; }
+  .p-resumen { font-size: 1rem; line-height: 1.6; margin: 0 0 1.6rem; }
+  .p-raya { width: 260px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; opacity: 0.7; margin-bottom: 1.6rem; }
+  .p-datos { margin: 0; display: grid; gap: 0.8rem; }
+  .p-datos dt { font-weight: 700; }
+  .p-datos dd { margin: 0; font-size: 0.85rem; opacity: 0.85; }
+  .p-indice { width: max(34vw, 380px); align-items: flex-start; padding: 6vh 4vw; background: var(--fondo); }
+  .p-rotulo { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: 0.8rem; color: #a89c99; margin: 0 0 1rem; }
+  .p-indice ol { margin: 0 0 2rem; padding-left: 1.6rem; font-size: clamp(1.05rem, 1.6vw, 1.35rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.7; color: #6f6363; }
+  .p-indice ol a { text-decoration: none; }
+  .p-indice ol a:hover { color: var(--senal); }
+  .p-siguiente { width: max(26vw, 300px); background: var(--superficie-2); padding: 6vh 3vw; gap: 0.3rem; }
+  .p-mini { width: min(220px, 70%); margin-bottom: 1.2rem; transition: transform 400ms var(--ease-out); }
+  .p-siguiente:hover .p-mini { transform: rotate(-2deg) scale(1.04); }
+  .p-sig-titulo { font-weight: 700; font-size: 1.3rem; color: #8c8080; letter-spacing: -0.03em; }
+  .p-sig-sub { font-size: 0.85rem; color: #a89c99; }
+  .franja-pista, .franja-abajo { position: absolute; bottom: 1rem; margin: 0; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #a89c99; text-decoration: none; }
+  .franja-pista { right: clamp(1rem, 3vw, 2.5rem); }
+  .franja-abajo { left: clamp(1rem, 3vw, 2.5rem); }
+  .franja-pista span { display: inline-block; animation: empuja 1.4s ease-in-out infinite; }
+  @keyframes empuja { 50% { transform: translateX(5px); } }
+  :global(html[data-tema='poster']) .con-franja { display: none; }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > *, :global(html[data-tema='poster']) .p-indice > * {
+    animation: sube-panel 800ms var(--ease-out) both; }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(2) { animation-delay: 80ms; }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(3) { animation-delay: 160ms; }
+  :global(html[data-tema='poster']) .p-texto-cuerpo > :nth-child(n+4) { animation-delay: 240ms; }
+  @keyframes sube-panel { from { opacity: 0; transform: translateY(24px); } }
+  @media (max-width: 700px) {
+    .carril { height: auto; min-height: 0; scroll-snap-type: x mandatory; }
+    .panel { width: 88vw; min-height: 70svh; scroll-snap-align: start; }
+    .p-afiche :global(.afiche) { width: 100%; }
+    .franja-abajo { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .franja-pista span, :global(html[data-tema='poster']) .p-texto-cuerpo > *, :global(html[data-tema='poster']) .p-indice > * { animation: none; }
+  }
   .anterior-siguiente { display: flex; justify-content: space-between; margin-top: 3rem; }
   @media (max-width: 900px) {
     .disposicion { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }

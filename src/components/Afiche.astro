@@ -1,0 +1,46 @@
+---
+// Afiche de una unidad (tema Póster). Lo usan el carrusel del inicio y la franja de cada unidad;
+// el mismo view-transition-name hace que el afiche "viaje" de una página a la otra.
+import IlustracionUnidad from './IlustracionUnidad.astro';
+import { colorUnidad, estiloAfiche } from '../lib/colores';
+
+interface Props { numero: number; corto: string; semanas: string; ejercicios: number; id: string; clase?: string }
+const { numero, corto, semanas, ejercicios, id, clase = '' } = Astro.props;
+const CLAVES: Record<number, string[]> = {
+  0: ['memoria', 'void *', 'archivos'],
+  1: ['abstracción', 'primitivas', 'vector'],
+  2: ['lifo', 'estática', 'dinámica'],
+  3: ['fifo', 'circular', 'dinámica'],
+  4: ['simple', 'circular', 'doble'],
+  5: ['caso base', 'ida', 'vuelta'],
+  6: ['abb', 'recorridos', 'índices'],
+};
+const palabra = corto.toUpperCase();
+// La palabra ocupa el ancho del afiche: el tamaño depende de la cantidad de letras.
+const tam = Math.min(30, Math.round(118 / Math.max(palabra.length, 3)));   // en % del ancho
+---
+<div class={`afiche afiche-papel ${clase}`} style={`${estiloAfiche(colorUnidad(numero))};view-transition-name:afiche-${id}`}>
+  <div class="af-in">
+  <span class="af-arriba">{numero === 0 ? 'repaso' : `unidad ${numero}`} · semanas {semanas}</span>
+  <span class="af-dibujo"><IlustracionUnidad numero={numero} /></span>
+  <span class="af-palabra" style={`--tam:${tam}`}>{palabra}</span>
+  <span class="af-sello"><b>{ejercicios}</b>ejercicios</span>
+  <span class="af-abajo">{(CLAVES[numero] ?? []).map((c) => <span>{c}</span>)}</span>
+  </div>
+</div>
+
+<style>
+  .afiche { container-type: inline-size; width: 100%; aspect-ratio: 300 / 430; background: var(--afiche); color: var(--afiche-tinta);
+    overflow: hidden; position: relative; }
+  .af-in { position: relative; z-index: 3; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 1cqw;
+    padding: 7cqw 6cqw 5.5cqw; }
+  .af-arriba { text-align: center; text-transform: uppercase; font-weight: 600; font-size: 3.6cqw; letter-spacing: 0.3em; white-space: nowrap; }
+  .af-dibujo { display: block; min-height: 0; padding: 3cqw 0 1cqw; }
+  .af-palabra { justify-self: center; font-weight: 800; letter-spacing: -0.06em; line-height: 0.85; white-space: nowrap;
+    font-size: calc(var(--tam) * 1cqw); margin-bottom: 3cqw; }
+  .af-in > .af-sello { position: absolute; right: 3cqw; top: 11cqw; width: 21cqw; height: 21cqw; border-radius: 50%; background: var(--afiche-sello);
+    color: var(--afiche-sello-tinta); display: grid; place-content: center; text-align: center; transform: rotate(-12deg);
+    font-size: 3.2cqw; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.05; }
+  .af-sello b { display: block; font-size: 8.5cqw; letter-spacing: -0.04em; }
+  .af-abajo { display: flex; justify-content: space-between; gap: 2cqw; font-size: 3.8cqw; font-weight: 600; }
+</style>
